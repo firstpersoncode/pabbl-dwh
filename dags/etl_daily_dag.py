@@ -17,7 +17,7 @@ default_args = {
     "email": ["f.nancy@pabbl.com"]
 }
 
-dag_name = 'inc_pabblusers_daily'
+dag_name = 'etl_daily_dag'
 airflow_home = Variable.get("airflow_home")
 
 dag = DAG(
@@ -42,7 +42,7 @@ end_task = DummyOperator(
 
 extract_task = BashOperator(
     task_id='extract_load',
-    bash_command=f'python3 {airflow_home}/dags/scripts/mysql_incremental.py {dag_name}' + ' {{ds}}',
+    bash_command=f'python3 {airflow_home}/dags/scripts/mysql_extract_load.py {dag_name}' + ' {{ds}}',
     dag=dag
 )
 

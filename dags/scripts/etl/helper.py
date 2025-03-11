@@ -1,5 +1,6 @@
 from airflow.hooks.mysql_hook import MySqlHook
 import pandas as pd
+from airflow.exceptions import AirflowException
 
 def get_etl_config(dag_name: str)-> pd.DataFrame:
     mysql_hook = MySqlHook(mysql_conn_id='airflow_db')

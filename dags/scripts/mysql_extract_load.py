@@ -23,29 +23,32 @@ def process_table(task_queue):
 
         print(f'Processing table {s_table}...')
 
-        data = MySQLConnector(
-            conn_id=s_conn_id,
-            database=s_database,
-            table=s_table,
-            load_method=load_method,
-            date_key=date_key,
-            join_key=join_key,
-            yesterday_date=yesterday_date
-        ).extract()
+        try:
+            data = MySQLConnector(
+                conn_id=s_conn_id,
+                database=s_database,
+                table=s_table,
+                load_method=load_method,
+                date_key=date_key,
+                join_key=join_key,
+                yesterday_date=yesterday_date
+            ).extract()
 
-        print(f'Extracted {len(data)} rows from {s_table}')
+            print(f'Extracted {len(data)} rows from {s_table}')
 
-        MySQLConnector(
-            conn_id=d_conn_id,
-            database=d_database,
-            table=d_table,
-            load_method=load_method,
-            date_key=date_key,
-            join_key=join_key,
-            data=data
-        ).load()
+            MySQLConnector(
+                conn_id=d_conn_id,
+                database=d_database,
+                table=d_table,
+                load_method=load_method,
+                date_key=date_key,
+                join_key=join_key,
+                data=data
+            ).load()
 
-        print(f'Finished processing {s_table} ✅')
+            print(f'Finished processing {s_table} ✅')
+        except Exception as e:
+            raise Exception(f'Failed processing table {s_table}. {e}')
 
 
 if __name__ == "__main__":

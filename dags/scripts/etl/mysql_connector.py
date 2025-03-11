@@ -49,16 +49,22 @@ class MySQLConnector:
     def load(self):
         try:
             hook = MySqlHook(mysql_conn_id=self.conn_id)
+            engine = hook.get_sqlalchemy_engine()
+            
+            if len(self.data) < 1:
+                print(f'No new data from {self.database}.{self.table}')
+                return True
             
             if self.table_exists(hook, self.database, self.table):
                 if self.load_method == "full load":
                     query = f"TRUNCATE TABLE {self.database}.{self.table}"
+                    print(query)
                     hook.run(query)
                 elif self.load_method == "incremental":
-                    query = f"DELETE FROM {self.database}.{self.table} WHERE {self.join_key} IN ({', '.join(str(row[self.join_key]) for row in self.data)})"
+                    print(self.data.head())
+                    query = f"DELETE FROM {self.database}.{self.table} WHERE {self.join_key} IN ({', '.join(map(str, self.data[self.join_key].tolist()))})"
+                    print(query)
                     hook.run(query)
-            
-            engine = hook.get_sqlalchemy_engine()
 
             dtype_mapping = {col: String(255) for col in self.data.select_dtypes(include=['object']).columns}
             
@@ -69,7 +75,7 @@ class MySQLConnector:
                 raise
             
         except Exception as e:
-            print(f'Failed to load data: {str(e)}')
+            print(f'Failed to load data to {self.database}.{self.table}: {str(e)}')
             raise
         
         finally:

@@ -1,0 +1,5 @@
+SELECT 
+    userId
+FROM PabblDWH.L_DIM_User
+GROUP BY userId
+HAVING COUNT(*) > 1

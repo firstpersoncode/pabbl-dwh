@@ -1,5 +1,7 @@
-from etl.mysql_connector import MySQLConnector
 import sys
+import os
+sys.path.insert(0, os.path.dirname(__file__))
+from etl.mysql_connector import MySQLConnector
 from multiprocessing import Pool, Queue, Process
 import etl.helper as helpers
 

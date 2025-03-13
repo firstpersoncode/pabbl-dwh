@@ -17,6 +17,11 @@
       set_fact:
         ansible_ssh_tunnel:         '-o StrictHostKeyChecking=no -o ProxyCommand="ssh -o StrictHostKeyChecking=no -p 3722 -W %h:%p -q centos@{{ arg_jumpbox_ip }}"'
 
+    - debug:
+        msg:
+            arg_application:        "{{ arg_application }}"
+            servers:                "{{ ansible_local.current_cloud | json_query('components[?short_name=='airflow']) }}"
+
     # Get the application hosts from the Jumpbox current_cloud file - using parameter 'arg_application' and 'arg_artifact_dir'
     - name:                         Get Application Hosts
       add_host:
@@ -31,6 +36,7 @@
       loop:                         "{{ ansible_local.current_cloud | json_query('components[?short_name==`' + arg_application + '`].servers[].{host: {hostname: hostname, host_ip: host_ip}}') | unique }}"
       loop_control:
         label:                      "{{ item.host.hostname }}: {{item.host.host_ip}}"
+
 
 # We now have the airflow application servers in the application_servers group
 - hosts:                            application_servers

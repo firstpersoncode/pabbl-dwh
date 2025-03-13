@@ -25,12 +25,21 @@ jobs:
     displayName:                    Deploy Dags to Server
     pool:
       vmImage:                      'ubuntu-22.04'
-
+    dependsOn:                      ['CreateVersionInfo']
 
     variables:
       - group:                      ${{ parameters.envName }}
+      - name:                       run.buildNumber
+        value:                      $[counter(dependencies.createVersionInfo.outputs['createVersionInfo.versionString'], 1)]
 
     steps:
+      - bash: |
+          echo 'Repository  :       $(Build.Repository.Name)'
+          echo 'Version     :       $(run.version)'
+          echo 'Version Code:       $(run.versionCode)'
+          echo 'Build Number:       $(run.buildNumber)'
+        displayName:                Log Build Info
+
       # Get the repo's
       - checkout:                   self
         displayName:                Checkout Source Files

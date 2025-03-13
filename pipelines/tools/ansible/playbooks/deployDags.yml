@@ -78,7 +78,7 @@
       become:                       yes
       become_user:                  airflow
       shell:                        |
-                                    airflow variables -s dags_version {{ arg_version }}
-                                    airflow variables -s dags_build_number {{ arg_build_number }}
-                                    airflow variables -s dags_commit {{ arg_commit }}
+                                    ~/airflow_venv/bin/airflow variables -s dags_version {{ arg_version }}
+                                    ~/airflow_venv/bin/airflow variables -s dags_build_number {{ arg_build_number }}
+                                    ~/airflow_venv/bin/airflow variables -s dags_commit {{ arg_commit }}
 

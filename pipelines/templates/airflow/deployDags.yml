@@ -4,14 +4,8 @@ parameters:
     default:                        '.'
   - name:                           projectName
     default:                        ''
-  - name:                           tenant
-    default:                        ''
-  - name:                           env
-    default:                        ''
-  - name:                           platformName
-    default:                        ''
-  - name:                           serverName
-    default:                        ''
+  - name:                           envName
+    default:                        'accEU1'
   - name:                           finalRelease
     default:                        no
   - name:                           firstVersionCode

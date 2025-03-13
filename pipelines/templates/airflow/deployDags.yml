@@ -31,6 +31,16 @@ jobs:
       - group:                      ${{ parameters.envName }}
       - name:                       run.buildNumber
         value:                      $[counter(dependencies.createVersionInfo.outputs['createVersionInfo.versionString'], 1)]
+      - name:                       rootName
+        value:                      ${{ parameters.rootName }}
+      - name:                       run.version
+        value:                      $[dependencies.createVersionInfo.outputs['createVersionInfo.versionString']]
+      - name:                       run.versionCode
+        value:                      $[counter(dependencies.createVersionInfo.outputs['createVersionInfo.versionCodeKey'], ${{ parameters.firstVersionCode }})]
+      - name:                       run.commit
+        value:                      $[variables['Build.SourceVersion']]
+      - name:                       run.buildNumber
+        value:                      $[counter( '${{ parameters.appName }}', 1000 )]
 
     steps:
       - bash: |
@@ -62,6 +72,6 @@ jobs:
       # Deploy the files
       - bash:                       |
                                     cd pipelines/tools/ansible
-                                    ansible-playbook ./playbooks/deployDags.yml -e "arg_application=${{parameters.appName}} arg_artifact_dir=$(Build.SourcesDirectory)/${{parameters.rootName}} arg_jumpbox_ip=$(target.jumpbox.ip)"
+                                    ansible-playbook ./playbooks/deployDags.yml -e "arg_application=${{parameters.appName}} arg_artifact_dir=$(Build.SourcesDirectory)/${{parameters.rootName}} arg_jumpbox_ip=$(target.jumpbox.ip) arg_version=$(run.version) arg_build_number=$(run.buildNumber) arg_commit=$(run.commit)"
         displayName:                Deploying ${{parameters.appName}}
 

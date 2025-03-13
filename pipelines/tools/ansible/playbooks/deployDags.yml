@@ -73,3 +73,12 @@
         path:                       "/home/{{arg_application}}/{{arg_application}}/plugins"
         recurse:                    yes
 
+  # Set version information
+    - name:                         Set Dags version
+      become:                       yes
+      become_user:                  airflow
+      shell:                        |
+                                    airflow variables -s dags_version {{ arg_version }}
+                                    airflow variables -s dags_build_number {{ arg_build_number }}
+                                    airflow variables -s dags_commit {{ arg_commit }}
+

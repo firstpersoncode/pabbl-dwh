@@ -1,0 +1,71 @@
+---
+parameters:
+  - name:     finalRelease
+    default:  no
+
+jobs:
+  - job: CreateVersionInfo
+    displayName: Creating Version Info...
+    pool:
+      vmImage: 'ubuntu-22.04'
+    variables:
+      finalRelease:   ${{ parameters.finalRelease }}
+    steps:
+    - checkout: none
+    - task: PythonScript@0
+      name: createVersionInfo
+      displayName: Create Version Info
+      inputs:
+        scriptSource: 'inline'
+        script: |
+            import os
+            import os.path
+            import datetime
+
+            # Version String format for PR's:
+                # <date>-sourceBranch-PR
+
+            # Version String format for Pushs:
+                # 'release/*':  <version>-RC
+                # 'master':    <date>-SNAPSHOT
+                # Others:       <date>-<branch>
+
+            date = datetime.date.today().strftime("%Y-%m-%d")
+
+            if 'SYSTEM_PULLREQUEST_SOURCEBRANCH' in os.environ:
+
+                # Handle Pull Request
+                sourceBranch = os.environ['SYSTEM_PULLREQUEST_SOURCEBRANCH'][11:]
+                targetBranch = os.environ['SYSTEM_PULLREQUEST_TARGETBRANCH'][11:]
+                versionString = date + '_' + os.path.basename(sourceBranch)[:20] + '-PR'
+                versionCodeKey = versionString
+
+            else:
+
+                # Handle Push
+                # Targetbranch is only added if it is not the master- or release-branch
+                branch = os.environ['BUILD_SOURCEBRANCH'][11:]
+                if branch.startswith('release'):
+                    # We will take the version from the branch
+                    if 'FINALRELEASE' in os.environ and os.environ['FINALRELEASE'].lower() == 'yes' :
+                        versionString = os.path.basename(branch) + '-FINAL'
+                    else:
+                        versionString = os.path.basename(branch) + '-RC'
+                    versionCodeKey = 'release'
+                else:
+                    if branch == 'master':
+                        versionString = date + '_SNAPSHOT'
+                    else:
+                        versionString = date + '_' + os.path.basename(branch)
+                    versionCodeKey = versionString
+
+
+            # Replace invalid branch chars
+            versionString = versionString.replace('/','_')
+
+            print("Build Version : " + versionString)
+            print("Build Nr Key  : " + versionCodeKey)
+
+            # Make the Version String available to the pipeline
+            print('##vso[task.setvariable variable=versionString;isOutput=true;]' + versionString)
+            print('##vso[task.setvariable variable=versionCodeKey;isOutput=true;]' + versionCodeKey)

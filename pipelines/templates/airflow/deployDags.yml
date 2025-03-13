@@ -1,0 +1,61 @@
+---
+parameters:
+  - name:                           rootName
+    default:                        '.'
+  - name:                           projectName
+    default:                        ''
+  - name:                           tenant
+    default:                        ''
+  - name:                           env
+    default:                        ''
+  - name:                           platformName
+    default:                        ''
+  - name:                           serverName
+    default:                        ''
+  - name:                           finalRelease
+    default:                        no
+  - name:                           firstVersionCode
+    type:                           number
+    default:                        1
+  - name:                           appName
+    default:                        airflow
+
+
+jobs:
+  - job:                            DeployDags
+    displayName:                    Deploy Dags to Server
+    pool:
+      vmImage:                      'ubuntu-22.04'
+
+
+    variables:
+      - group: ${{ parameters.tenant }}-${{ parameters.platformName }}-${{ parameters.env }}
+
+
+
+    steps:
+      # Get the repo's
+      - checkout:                   self
+        displayName:                Checkout Source Files
+
+      # Install SSH Key
+      - task:                       InstallSSHKey@0
+        displayName:                Get SSH key
+        inputs:
+          knownHostsEntry:          ssh.$(target.jumpbox.ip)
+          sshPassphrase:            $(target.ssh.passphrase) # Uses variable group (Pipelines library)
+          sshKeySecureFile:         'AwsFRA.ssh2'         # Uses Azure secure files (Pipelines library)
+
+      # Set up Ansible
+      - bash:                       |
+                                    sudo pip install jmespath -t /usr/lib/python3.10/lib-dynload
+                                    sudo pipx install ansible-core==2.16.6 --force
+                                    ansible --version
+        displayName:                Set up Ansible
+
+      # Deploy the files
+      - bash:                       |
+                                    cd pipelines/tools/ansible
+                                    ansible-playbook ./playbooks/deployDags.yml -e "arg_application=${{parameters.appName}} arg_artifact_dir=$(Build.SourcesDirectory)/${{parameters.rootName}} arg_jumpbox_ip=$(target.jumpbox.ip)"
+        displayName:                Deploying ${{parameters.appName}}
+

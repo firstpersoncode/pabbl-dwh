@@ -1,0 +1,45 @@
+name: $(Date:yyyy-MM-dd) - $(Build.RequestedFor) - $(SourceBranchName) - $(Build.Reason) ($(Rev:r)) ---
+
+parameters:
+  # Select the environment
+  - name:           tenant
+    displayName:    Tenant
+    type:           string
+    default:        Pabbl-EU1
+    values:
+      - Pabbl-EU1
+      - Telkomsel-TSG1
+
+
+  - name:           env
+    displayName:    Environment
+    type:           string
+    default:        acc
+    values:
+        - acc
+        - prod
+
+  - name:           finalRelease
+    displayName:    Final Release
+    type:           string
+    default:        no
+    values:
+      - no
+      - yes
+
+trigger:
+  - master
+  - release/*
+
+stages:
+  - stage: Deploy
+    displayName:          Deploy Dags
+    jobs:
+    - template:           /pipelines/templates/airflow/deployDags.yml
+      parameters:
+        projectName:      PabblDWH
+        appName:          airflow
+        tenant:           ${{ parameters.tenant }}
+        env:              ${{ parameters.env }}
+        platformName:     pabblstaging
+        serverName:       DataCollector

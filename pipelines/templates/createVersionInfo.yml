@@ -32,6 +32,8 @@ jobs:
 
             date = datetime.date.today().strftime("%Y-%m-%d")
 
+            print ("Start")
+
             if 'SYSTEM_PULLREQUEST_SOURCEBRANCH' in os.environ:
 
                 # Handle Pull Request
@@ -63,9 +65,9 @@ jobs:
             # Replace invalid branch chars
             versionString = versionString.replace('/','_')
 
-            print("Build Version : " + versionString)
-            print("Build Nr Key  : " + versionCodeKey)
+            print ("Build Version : " + versionString)
+            print ("Build Nr Key  : " + versionCodeKey)
 
             # Make the Version String available to the pipeline
-            print('##vso[task.setvariable variable=versionString;isOutput=true;]' + versionString)
-            print('##vso[task.setvariable variable=versionCodeKey;isOutput=true;]' + versionCodeKey)
+            print ('##vso[task.setvariable variable=versionString;isOutput=true;]' + versionString)
+            print ('##vso[task.setvariable variable=versionCodeKey;isOutput=true;]' + versionCodeKey)

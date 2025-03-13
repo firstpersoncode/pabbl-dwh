@@ -20,7 +20,7 @@
     - debug:
         msg:
             arg_application:        "{{ arg_application }}"
-            servers:                "{{ ansible_local.current_cloud | json_query('components[?short_name=='airflow']) }}"
+            servers:                "{{ ansible_local.current_cloud | json_query('components[?short_name==`airflow`]) }}"
 
     # Get the application hosts from the Jumpbox current_cloud file - using parameter 'arg_application' and 'arg_artifact_dir'
     - name:                         Get Application Hosts

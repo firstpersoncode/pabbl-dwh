@@ -17,11 +17,6 @@
       set_fact:
         ansible_ssh_tunnel:         '-o StrictHostKeyChecking=no -o ProxyCommand="ssh -o StrictHostKeyChecking=no -p 3722 -W %h:%p -q centos@{{ arg_jumpbox_ip }}"'
 
-    - debug:
-        msg:
-            arg_application:        "{{ arg_application }}"
-            servers:                "{{ ansible_local.current_cloud | json_query('components[?short_name==`airflow`]') }}"
-
     # Get the application hosts from the Jumpbox current_cloud file - using parameter 'arg_application' and 'arg_artifact_dir'
     - name:                         Get Application Hosts
       add_host:
@@ -67,6 +62,8 @@
         follow:                     yes
         src:                        "{{ arg_artifact_dir }}/plugins"
         dest:                       "/home/{{arg_application}}/{{arg_application}}/"
+      # check if the source subfolder {{ arg_artifact_dir }}/plugins exists
+      when:                         (arg_artifact_dir ~ '/plugins') is exists
 
     - name:                         Set ownership of all files
       become:                       yes

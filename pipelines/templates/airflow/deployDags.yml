@@ -3,7 +3,7 @@ parameters:
   - name:                           rootName
     default:                        '.'
   - name:                           projectName
-    default:                        ''
+    default:                        'PabblDWH'
   - name:                           envName
     default:                        'accEU1'
   - name:                           finalRelease
@@ -16,6 +16,11 @@ parameters:
 
 
 jobs:
+  #===================================================================================================
+  - template:                       /pipelines/templates/createVersionInfo.yml
+    parameters:
+      finalRelease:                 ${{ parameters.finalRelease }}
+  #===================================================================================================
   - job:                            DeployDags
     displayName:                    Deploy Dags to Server
     pool:
@@ -24,8 +29,6 @@ jobs:
 
     variables:
       - group:                      ${{ parameters.envName }}
-
-
 
     steps:
       # Get the repo's

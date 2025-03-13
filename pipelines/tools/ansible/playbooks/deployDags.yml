@@ -24,7 +24,7 @@
         components:                 "{{ ansible_local.current_cloud | json_query('components[?servers[?hostname==`' + item.host.hostname + '`]].configs[]') }}"
         groups:                     application_servers
         hostname:                   "{{ item.host.hostname }}"
-        ansible_user:               ubuntu
+        ansible_user:               centos
         ansible_host:               "{{ item.host.host_ip }}"
         ansible_port:               22
         ansible_ssh_common_args:    "{{ ansible_ssh_tunnel }}"

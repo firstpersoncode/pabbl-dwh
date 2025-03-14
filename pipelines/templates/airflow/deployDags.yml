@@ -1,0 +1,77 @@
+---
+parameters:
+  - name:                           rootName
+    default:                        '.'
+  - name:                           projectName
+    default:                        'PabblDWH'
+  - name:                           envName
+    default:                        'accEU1'
+  - name:                           finalRelease
+    default:                        no
+  - name:                           firstVersionCode
+    type:                           number
+    default:                        1
+  - name:                           appName
+    default:                        airflow
+
+
+jobs:
+  #===================================================================================================
+  - template:                       /pipelines/templates/createVersionInfo.yml
+    parameters:
+      finalRelease:                 ${{ parameters.finalRelease }}
+  #===================================================================================================
+  - job:                            DeployDags
+    displayName:                    Deploy Dags to Server
+    pool:
+      vmImage:                      'ubuntu-22.04'
+    dependsOn:                      ['CreateVersionInfo']
+
+    variables:
+      - group:                      ${{ parameters.envName }}
+      - name:                       run.buildNumber
+        value:                      $[counter(dependencies.createVersionInfo.outputs['createVersionInfo.versionString'], 1)]
+      - name:                       rootName
+        value:                      ${{ parameters.rootName }}
+      - name:                       run.version
+        value:                      $[dependencies.createVersionInfo.outputs['createVersionInfo.versionString']]
+      - name:                       run.versionCode
+        value:                      $[counter(dependencies.createVersionInfo.outputs['createVersionInfo.versionCodeKey'], ${{ parameters.firstVersionCode }})]
+      - name:                       run.commit
+        value:                      $[variables['Build.SourceVersion']]
+      - name:                       run.buildNumber
+        value:                      $[counter( '${{ parameters.appName }}', 1000 )]
+
+    steps:
+      - bash: |
+          echo 'Repository  :       $(Build.Repository.Name)'
+          echo 'Version     :       $(run.version)'
+          echo 'Version Code:       $(run.versionCode)'
+          echo 'Build Number:       $(run.buildNumber)'
+        displayName:                Log Build Info
+
+      # Get the repo's
+      - checkout:                   self
+        displayName:                Checkout Source Files
+
+      # Install SSH Key
+      - task:                       InstallSSHKey@0
+        displayName:                Get SSH key
+        inputs:
+          knownHostsEntry:          ssh.$(target.jumpbox.ip)
+          sshPassphrase:            $(target.ssh.passphrase) # Uses variable group (Pipelines library)
+          sshKeySecureFile:         'AwsFRA.ssh2'         # Uses Azure secure files (Pipelines library)
+
+      # Set up Ansible
+      - bash:                       |
+                                    sudo pip install jmespath -t /usr/lib/python3.10/lib-dynload
+                                    sudo pipx install ansible-core==2.16.6 --force
+                                    ansible --version
+        displayName:                Set up Ansible
+
+      # Deploy the files
+      - bash:                       |
+                                    cd pipelines/tools/ansible
+                                    ansible-playbook ./playbooks/deployDags.yml -e "arg_application=${{parameters.appName}} arg_artifact_dir=$(Build.SourcesDirectory)/${{parameters.rootName}} arg_jumpbox_ip=$(target.jumpbox.ip) arg_version=$(run.version) arg_build_number=$(run.buildNumber) arg_commit=$(run.commit)"
+        displayName:                Deploying ${{parameters.appName}}
+

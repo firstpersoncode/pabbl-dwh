@@ -1,0 +1,84 @@
+- hosts:                            [localhost]
+# Add the Jumpbox
+  tasks:
+    - name:                         Add Jumpbox to hosts
+      add_host:
+        hostname:                   Jumpbox
+        ansible_user:               centos
+        ansible_host:               "{{ arg_jumpbox_ip }}"
+        ansible_port:               3722
+        ansible_ssh_common_args:    '-o StrictHostKeyChecking=no'
+
+- hosts:                            [Jumpbox]
+
+  # Get the Application hosts from the Jumpbox
+  tasks:
+    - name:                         Set tunnel facts
+      set_fact:
+        ansible_ssh_tunnel:         '-o StrictHostKeyChecking=no -o ProxyCommand="ssh -o StrictHostKeyChecking=no -p 3722 -W %h:%p -q centos@{{ arg_jumpbox_ip }}"'
+
+    # Get the application hosts from the Jumpbox current_cloud file - using parameter 'arg_application' and 'arg_artifact_dir'
+    - name:                         Get Application Hosts
+      add_host:
+        current_cloud:              "{{ ansible_local.current_cloud }}"
+        components:                 "{{ ansible_local.current_cloud | json_query('components[?servers[?hostname==`' + item.host.hostname + '`]].configs[]') }}"
+        groups:                     application_servers
+        hostname:                   "{{ item.host.hostname }}"
+        ansible_user:               centos
+        ansible_host:               "{{ item.host.host_ip }}"
+        ansible_port:               22
+        ansible_ssh_common_args:    "{{ ansible_ssh_tunnel }}"
+      loop:                         "{{ ansible_local.current_cloud | json_query('components[?short_name==`' + arg_application + '`].servers[].{host: {hostname: hostname, host_ip: host_ip}}') | unique }}"
+      loop_control:
+        label:                      "{{ item.host.hostname }}: {{item.host.host_ip}}"
+
+
+# We now have the airflow application servers in the application_servers group
+- hosts:                            application_servers
+  tasks:
+
+  # Update Airflow Dags
+    - name:                         Deploy Dags
+      become:                       yes
+      copy:
+        mode:                       0755
+        follow:                     yes
+        src:                        "{{ arg_artifact_dir }}/dags"
+        dest:                       "/home/{{arg_application}}/{{arg_application}}/"
+
+    - name:                         Set ownership of all files
+      become:                       yes
+      file:
+        group:                      airflow
+        owner:                      airflow
+        path:                       "/home/{{arg_application}}/{{arg_application}}/dags"
+        recurse:                    yes
+
+  # Update Plugins
+    - name:                         Deploy Plugins
+      become:                       yes
+      copy:
+        mode:                       0755
+        follow:                     yes
+        src:                        "{{ arg_artifact_dir }}/plugins"
+        dest:                       "/home/{{arg_application}}/{{arg_application}}/"
+      # check if the source subfolder {{ arg_artifact_dir }}/plugins exists
+      when:                         (arg_artifact_dir ~ '/plugins') is exists
+
+    - name:                         Set ownership of all files
+      become:                       yes
+      file:
+        group:                      airflow
+        owner:                      airflow
+        path:                       "/home/{{arg_application}}/{{arg_application}}/plugins"
+        recurse:                    yes
+
+  # Set version information
+    - name:                         Set Dags version
+      become:                       yes
+      become_user:                  airflow
+      shell:                        |
+                                    ~/airflow_venv/bin/airflow variables set dags_version {{ arg_version }}
+                                    ~/airflow_venv/bin/airflow variables set dags_build_number {{ arg_build_number }}
+                                    ~/airflow_venv/bin/airflow variables set dags_commit {{ arg_commit | truncate(7) }}
+

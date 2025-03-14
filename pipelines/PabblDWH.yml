@@ -1,0 +1,34 @@
+name: $(Date:yyyy-MM-dd) - $(Build.RequestedFor) - $(SourceBranchName) - $(Build.Reason) ($(Rev:r)) ---
+
+parameters:
+  # Select the environment
+  - name:                           envName
+    displayName:                    Environment
+    type:                           string
+    default:                        accEU1
+    values:
+                                    - accEU1
+                                    - prodEU1
+                                    - prodTSG1
+
+  - name:                           finalRelease
+    displayName:                    Final Release
+    type:                           string
+    default:                        no
+    values:
+      - no
+      - yes
+
+trigger:
+  - master
+  - release/*
+
+stages:
+  - stage:                          Deploy
+    displayName:                    Deploy Dags
+    jobs:
+    - template:                     /pipelines/templates/airflow/deployDags.yml
+      parameters:
+        projectName:                PabblDWH
+        appName:                    airflow
+        envName:                    ${{ parameters.envName }}

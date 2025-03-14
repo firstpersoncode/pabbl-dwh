@@ -80,5 +80,5 @@
       shell:                        |
                                     ~/airflow_venv/bin/airflow variables set dags_version {{ arg_version }}
                                     ~/airflow_venv/bin/airflow variables set dags_build_number {{ arg_build_number }}
-                                    ~/airflow_venv/bin/airflow variables set dags_commit {{ arg_commit }}
+                                    ~/airflow_venv/bin/airflow variables set dags_commit {{ arg_commit | truncate(7) }}
 

@@ -32,27 +32,21 @@
       loop_control:
         label:                      "{{ item.host.hostname }}: {{item.host.host_ip}}"
 
-
 # We now have the airflow application servers in the application_servers group
 - hosts:                            application_servers
   tasks:
 
-  # Update Airflow Dags
-    - name:                         Deploy Dags
+# Install libraries
+    - name:                         Install additional Libraries
       become:                       yes
-      copy:
-        mode:                       0755
-        follow:                     yes
-        src:                        "{{ arg_artifact_dir }}/dags"
-        dest:                       "/home/{{arg_application}}/{{arg_application}}/"
-
-    - name:                         Set ownership of all files
-      become:                       yes
-      file:
-        group:                      airflow
-        owner:                      airflow
-        path:                       "/home/{{arg_application}}/{{arg_application}}/dags"
-        recurse:                    yes
+      become_user:                  airflow
+      shell:                        |
+                                    source ~/airflow_venv/bin/activate
+                                    ~/airflow_venv/bin/pip install {{ item }}
+      loop:
+                                  - apache-airflow-providers-elasticsearch==5.5.1
+                                  - pandas==2.0.3
+                                  - numpy==1.24.4
 
   # Update Plugins
     - name:                         Deploy Plugins
@@ -71,6 +65,23 @@
         group:                      airflow
         owner:                      airflow
         path:                       "/home/{{arg_application}}/{{arg_application}}/plugins"
+        recurse:                    yes
+
+  # Update Airflow Dags
+    - name:                         Deploy Dags
+      become:                       yes
+      copy:
+        mode:                       0755
+        follow:                     yes
+        src:                        "{{ arg_artifact_dir }}/dags"
+        dest:                       "/home/{{arg_application}}/{{arg_application}}/"
+
+    - name:                         Set ownership of all files
+      become:                       yes
+      file:
+        group:                      airflow
+        owner:                      airflow
+        path:                       "/home/{{arg_application}}/{{arg_application}}/dags"
         recurse:                    yes
 
   # Set version information

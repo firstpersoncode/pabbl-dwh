@@ -4,7 +4,7 @@ from airflow.models import Variable
 from airflow.operators.dummy import DummyOperator
 from airflow.operators.python import PythonOperator
 from airflow.providers.mysql.operators.mysql import MySqlOperator
-from scripts.etl.helper import run_test_query
+from scripts.connector.helper import run_test_query
 from airflow.utils.task_group import TaskGroup
 
 default_args = {

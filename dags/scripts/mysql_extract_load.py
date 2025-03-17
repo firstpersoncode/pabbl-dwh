@@ -1,9 +1,9 @@
 import sys
 import os
 sys.path.insert(0, os.path.dirname(__file__))
-from etl.mysql_connector import MySQLConnector
+from connector.mysql_connector import MySQLConnector
 from multiprocessing import Pool, Queue, Process
-import etl.helper as helpers
+import connector.helper as helpers
 
 def process_table(task_queue):
     """Worker function to process tables from the queue."""
@@ -59,7 +59,7 @@ if __name__ == "__main__":
 
     print('DAG Name: ', dag_name)
 
-    list_table = helpers.get_etl_config(dag_name)
+    list_table = helpers.get_etl_config_from_csv(dag_name)
     print(f'Total tables: {len(list_table)}')
 
     task_queue = Queue()

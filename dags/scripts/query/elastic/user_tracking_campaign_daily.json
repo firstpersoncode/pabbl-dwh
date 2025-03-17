@@ -1,0 +1,109 @@
+{
+	"size": 0,
+	"query": {
+		"bool": {
+			"filter": [
+				{
+					"terms": {
+						"event.action": [
+							"ad_view"
+						]
+					}
+				}
+			],
+			"minimum_should_match": 1,
+			"should": [
+				{
+					"range": {
+						"@timestamp": {
+							"lt": "now/d",
+							"gte": "now/d-1d",
+							"time_zone": "+07:00"
+						}
+					}
+				}
+			]
+		}
+	},
+	"runtime_mappings": {
+		"user.profile.age_range": {
+			"type": "keyword",
+			"script": {
+				"source": "String ageRange;\nif (doc['user.profile.age'].size() == 0) {\n    ageRange = 'Unknown';\n}\nelse {\n    long age = doc['user.profile.age'].value;\n    if (age >= 0 && age < 13) {\n        ageRange = 'Under 13';\n    } else if (age >= 13 && age <= 18) {\n        ageRange = '13-18';\n    } else if (age >= 19 && age <= 24) {\n        ageRange = '19-24';\n    } else if (age >= 25 && age <= 34) {\n        ageRange = '25-34';\n    } else if (age >= 35 && age <= 44) {\n        ageRange = '35-44';\n    } else if (age >= 45 && age <= 54) {\n        ageRange = '45-54';\n    } else if (age >= 55 && age <= 64) {\n        ageRange = '55-64';\n    } else if (age >= 65) {\n        ageRange = '65+';\n    } else {\n        ageRange = 'Invalid';\n    }\n}\nemit(ageRange);\n"
+			}
+		},
+		"click_user": {
+			"type": "keyword",
+			"script": {
+				"source": "if (doc['pabbl.ad.view.actions'].contains('click')) emit(doc['user.hash'].value)"
+			}
+		},
+		"impression_user": {
+			"type": "keyword",
+			"script": {
+				"source": "if (doc['pabbl.ad.view.actions'].contains('view')) emit(doc['user.hash'].value)"
+			}
+		}
+	},
+	"aggs": {
+		"by_day": {
+			"date_histogram": {
+				"field": "@timestamp",
+				"time_zone": "+07:00",
+				"calendar_interval": "1d"
+			},
+			"aggs": {
+				"user_count": {
+					"cardinality": {
+						"field": "user.hash"
+					}
+				},
+				"clicks": {
+					"sum": {
+						"script": "(doc['pabbl.ad.view.actions'].contains('click')?1:0)"
+					}
+				},
+				"impressions": {
+					"sum": {
+						"script": "(doc['pabbl.ad.view.actions'].contains('view')?1:0)"
+					}
+				},
+				"unique_clickers": {
+					"cardinality": {
+						"field": "click_user"
+					}
+				},
+				"average_cpc": {
+					"avg": {
+						"field": "pabbl.ad.ad_set.cpc"
+					}
+				},
+				"event.aggregation.duration": {
+					"percentiles": {
+						"field": "event.duration"
+					}
+				},
+				"user.counts.clicks": {
+					"cardinality": {
+						"field": "click_user"
+					}
+				},
+				"pabbl.ad.ad_set.cpm": {
+					"avg": {
+						"field": "pabbl.ad.ad_set.cpm"
+					}
+				},
+				"event.aggregation.count": {
+					"value_count": {
+						"field": "event.action"
+					}
+				},
+				"user.counts.impressions": {
+					"cardinality": {
+						"field": "impression_user"
+					}
+				}
+			}
+		}
+	}
+}

@@ -1,0 +1,12 @@
+s_engine,s_conn_id,s_database,s_schema,s_table,d_conn_id,d_database,d_schema,d_table,join_key,date_key,load_method,dag_name,description,is_active
+mysql,mysql_shop_prod,PabblShop,public,S_Orders,mysql_dwh,PabblDWH,public,L_STG_S_Orders,id,_timestamp,incremental,etl_mysql_daily_dag,,1
+mysql,mysql_shop_prod,PabblShop,public,S_Coupons,mysql_dwh,PabblDWH,public,L_STG_S_Coupons,id,_timestamp,incremental,etl_mysql_daily_dag,,1
+mysql,mysql_shop_prod,PabblShop,public,S_Products,mysql_dwh,PabblDWH,public,L_STG_S_Products,id,_timestamp,incremental,etl_mysql_daily_dag,,1
+mysql,mysql_shop_prod,PabblShop,public,S_CouponBatch,mysql_dwh,PabblDWH,public,L_STG_S_CouponBatch,id,_timestamp,incremental,etl_mysql_daily_dag,,1
+mysql,mysql_shop_prod,PabblShop,public,S_Shops,mysql_dwh,PabblDWH,public,L_STG_S_Shops,id,_timestamp,incremental,etl_mysql_daily_dag,,1
+mysql,mysql_users_prod,PabblUsers,public,P_Currencies,mysql_dwh,PabblDWH,public,L_STG_P_Currencies,id,_timestamp,incremental,etl_mysql_daily_dag,,1
+mysql,mysql_users_prod,PabblUsers,public,P_Partners,mysql_dwh,PabblDWH,public,L_STG_P_Partners,id,_timestamp,incremental,etl_mysql_daily_dag,,1
+mysql,mysql_users_prod,PabblUsers,public,P_Users,mysql_dwh,PabblDWH,public,L_STG_P_Users,id,_timestamp,incremental,etl_mysql_daily_dag,,1
+mysql,mysql_users_prod,PabblUsers,public,U_Applications,mysql_dwh,PabblDWH,public,L_STG_U_Applications,id,_timestamp,incremental,etl_mysql_daily_dag,,1
+mysql,mysql_users_prod,PabblUsers,public,P_Departments,mysql_dwh,PabblDWH,public,L_STG_P_Departments,id,_timestamp,incremental,etl_mysql_daily_dag,,1
+elastic,elasticsearch,user-tracking,,user_tracking_campaign_daily,mysql_dwh,PabblDWH,public,L_STG_ES_User_Tracking_Campaign_Daily,_id,timestamp,incremental,etl_elastic_daily_dag,,1

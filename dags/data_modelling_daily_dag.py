@@ -23,7 +23,7 @@ with DAG(
     'data_modelling_daily',
     default_args=default_args,
     description='DWH Tables Creation Daily',
-    schedule_interval='0 22 * * *',
+    schedule_interval='0 5 * * *',
     start_date=datetime(2025, 2, 1),
     catchup=False,
     tags=['dwh', 'data modelling', 'daily'],

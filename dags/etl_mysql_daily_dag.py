@@ -23,7 +23,7 @@ airflow_home = Variable.get("airflow_home")
 dag = DAG(
     dag_name,
     default_args=default_args,
-    schedule_interval='0 18 * * *',
+    schedule_interval='0 1 * * *',
     catchup=False,
     concurrency=1,
     max_active_runs=1,

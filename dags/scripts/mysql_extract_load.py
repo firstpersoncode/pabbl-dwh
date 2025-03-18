@@ -51,6 +51,7 @@ def process_table(task_queue):
             print(f'Finished processing {s_table} ✅')
         except Exception as e:
             raise Exception(f'Failed processing table {s_table}. {e}')
+            sys.exit(1)
 
 
 if __name__ == "__main__":
@@ -62,19 +63,26 @@ if __name__ == "__main__":
     list_table = helpers.get_etl_config_from_csv(dag_name)
     print(f'Total tables: {len(list_table)}')
 
-    task_queue = Queue()
-    for _, row in list_table.iterrows():
-        row['yesterday_date'] = yesterday_date
-        task_queue.put(row)
+    try:
+        task_queue = Queue()
+        for _, row in list_table.iterrows():
+            row['yesterday_date'] = yesterday_date
+            task_queue.put(row)
 
-    num_workers = min(2, len(list_table))
-    processes = []
-    for _ in range(num_workers):
-        p = Process(target=process_table, args=(task_queue,))
-        processes.append(p)
-        p.start()
+        num_workers = min(2, len(list_table))
+        processes = []
+        for _ in range(num_workers):
+            p = Process(target=process_table, args=(task_queue,))
+            processes.append(p)
+            p.start()
 
-    for p in processes:
-        p.join()
+        for p in processes:
+            p.join()
+    
+        if any(p.exitcode != 0 for p in processes):
+            raise AirflowException("One or more table processing tasks failed.")
+    except Exception as e:
+        print(f"Error: {e}", file=sys.stderr)
+        sys.exit(1)
 
     print("All tables processed successfully ✅")

@@ -1,9 +1,10 @@
 import sys
 import os
 sys.path.insert(0, os.path.dirname(__file__))
+import connector.helper as helpers
 from connector.mysql_connector import MySQLConnector
 from multiprocessing import Pool, Queue, Process
-import connector.helper as helpers
+from airflow.exceptions import AirflowException
 
 def process_table(task_queue):
     """Worker function to process tables from the queue."""
@@ -26,7 +27,7 @@ def process_table(task_queue):
         print(f'Processing table {s_table}...')
 
         try:
-            data = MySQLConnector(
+            data, create_table_query = MySQLConnector(
                 conn_id=s_conn_id,
                 database=s_database,
                 table=s_table,
@@ -45,7 +46,8 @@ def process_table(task_queue):
                 load_method=load_method,
                 date_key=date_key,
                 join_key=join_key,
-                data=data
+                data=data,
+                create_table_query=create_table_query
             ).load()
 
             print(f'Finished processing {s_table} ✅')

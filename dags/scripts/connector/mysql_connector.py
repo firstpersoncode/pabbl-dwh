@@ -3,6 +3,7 @@ from datetime import datetime, timedelta
 from dataclasses import dataclass
 from sqlalchemy.types import String
 import pandas as pd
+import re
 
 @dataclass
 class MySQLConnector:
@@ -14,6 +15,7 @@ class MySQLConnector:
     join_key: str = None
     yesterday_date: str = None
     data: pd.DataFrame = None
+    create_table_query: str = None
     
     def extract(self):
         hook = MySqlHook(mysql_conn_id=self.conn_id)
@@ -31,10 +33,12 @@ class MySQLConnector:
 
         df_final = pd.concat(dfs, ignore_index=True)
         
+        create_table_query = self.get_create_table_query(hook, self.database, self.table)
+        
         if engine is not None:
             engine.dispose() 
             
-        return df_final
+        return df_final, create_table_query
     
     def table_exists(self, hook, database, table):
         check_table_query = f"""
@@ -45,6 +49,34 @@ class MySQLConnector:
         """
         result = hook.get_first(check_table_query)
         return result and result[0] > 0
+    
+    def get_create_table_query(self, hook, database, table):
+        check_table_query = f"""
+            SHOW CREATE TABLE {table}
+        """
+        result = hook.get_first(check_table_query)
+        if result:
+            create_table_query = result[1]
+            
+            # Remove AUTO_INCREMENT
+            create_table_query = re.sub(r"AUTO_INCREMENT=\d+\s*", "", create_table_query, flags=re.IGNORECASE)
+            create_table_query = create_table_query.replace("AUTO_INCREMENT", "")
+            
+            # Remove DEFAULT COMMENT
+            pattern = r'`(\w+)`\s+([^,]+?)\s+DEFAULT\s+([^,]+?)(\s+COMMENT\s+\'[^\']+\')?([,\n])'
+            create_table_query = re.sub(pattern, r'`\1` \2\4\5', create_table_query)
+            
+            # Remove DEFAULT
+            pattern_simple = r'`(\w+)`\s+([^,]+?)\s+DEFAULT\s+([^,]+?)([,\n])'
+            create_table_query = re.sub(pattern_simple, r'`\1` \2\4', create_table_query)
+            
+            # Remove ON UPDATE CURRENT_TIMESTAMP
+            create_table_query = re.sub(r"ON UPDATE\s+CURRENT_TIMESTAMP\(\d*\)", "", create_table_query, flags=re.IGNORECASE)
+            
+            create_table_query = create_table_query.replace(table, f"L_STG_{table}")
+            return create_table_query
+        else:
+            raise ValueError(f"Table {table} does not exist in database {database}")
 
     def load(self):
         try:
@@ -66,10 +98,15 @@ class MySQLConnector:
                     print(query)
                     hook.run(query)
 
-            dtype_mapping = {col: String(255) for col in self.data.select_dtypes(include=['object']).columns}
+            else:
+                if self.create_table_query is not None:
+                    print(f"Table doesn't exist. Creating table {self.table}..")
+                    print(self.create_table_query)
+                    hook.run(self.create_table_query)
             
             try:
-                self.data.to_sql(name=self.table, con=engine, if_exists="append", index=False, dtype=dtype_mapping, chunksize=10000)
+                print(f"Loading data to {self.table}...")
+                self.data.to_sql(name=self.table, con=engine, if_exists="append", index=False, chunksize=10000)
             except Exception as e:
                 print(f'Failed to insert data: {str(e)}')
                 raise

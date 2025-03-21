@@ -5,3 +5,4 @@ google-re2==1.1
 mysqlclient==1.4.6
 numpy==1.24.4
 pandas==2.0.3
+pyarrow==17.0.0

@@ -23,6 +23,7 @@ def process_table(task_queue):
         load_method = row['load_method']
         d_conn_id = 'mysql_dwh'
         yesterday_date = row['yesterday_date']
+        columns = row['columns']
 
         print(f'Processing table {s_table}...')
 
@@ -34,7 +35,8 @@ def process_table(task_queue):
                 load_method=load_method,
                 date_key=date_key,
                 join_key=join_key,
-                yesterday_date=yesterday_date
+                yesterday_date=yesterday_date,
+                columns=columns
             ).extract()
 
             print(f'Extracted {len(data)} rows from {s_table}')

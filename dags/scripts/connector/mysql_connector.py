@@ -16,27 +16,54 @@ class MySQLConnector:
     yesterday_date: str = None
     data: pd.DataFrame = None
     create_table_query: str = None
+    columns: str = None
     
     def extract(self):
         hook = MySqlHook(mysql_conn_id=self.conn_id)
+        chunk_size = 10000
+        last_id = 0
+        
         if self.load_method == "incremental":
-            query = f"SELECT * FROM {self.database}.{self.table} WHERE {self.date_key} >= '{self.yesterday_date}'"
+            batch_key = {self.date_key}
+            query = f"SELECT {self.columns} FROM {self.database}.{self.table} WHERE {batch_key} >= '{self.yesterday_date}' ORDER BY {batch_key} LIMIT {chunk_size}"
         else:
-            query = f"SELECT * FROM {self.database}.{self.table}"
+            batch_key = "id"
+            query = f"SELECT {self.columns} FROM {self.database}.{self.table} WHERE {batch_key} >= {last_id} ORDER BY {batch_key} LIMIT {chunk_size}"
             
         engine = hook.get_sqlalchemy_engine()
-        chunk_size = 10000
         dfs = []
+        
+        prev_last_batch_key = None
+        safety_net = 0
+        while True:
+            chunk = pd.read_sql_query(query, con=engine)
+            print(f'{self.table} batch query: ', query)
+            print(f'{self.table} batch result: ', len(chunk))
+            
+            if chunk.empty:
+                break
 
-        for chunk in pd.read_sql_query(query, con=engine, chunksize=chunk_size):
             dfs.append(chunk)
+            last_batch_key = chunk[batch_key].max()
 
-        df_final = pd.concat(dfs, ignore_index=True)
+            if last_batch_key == prev_last_batch_key:
+                break
+            
+            prev_last_batch_key = last_batch_key
+            
+            query = f"SELECT {self.columns} FROM {self.database}.{self.table} WHERE {batch_key} >= '{last_batch_key}' ORDER BY {batch_key} LIMIT {chunk_size}"
+
+            safety_net += 1
+            if safety_net == 1000:
+                print("reached safety net")
+                break
+
+        df_final = pd.concat(dfs, ignore_index=True).drop_duplicates()
         
         create_table_query = self.get_create_table_query(hook, self.database, self.table)
         
         if engine is not None:
-            engine.dispose() 
+            engine.dispose()
             
         return df_final, create_table_query
     
@@ -72,6 +99,18 @@ class MySQLConnector:
             
             # Remove ON UPDATE CURRENT_TIMESTAMP
             create_table_query = re.sub(r"ON UPDATE\s+CURRENT_TIMESTAMP\(\d*\)", "", create_table_query, flags=re.IGNORECASE)
+            
+            # Remove CONSTRAINT
+            create_table_query = re.sub(r'^.*CONSTRAINT.*$\n?', '', create_table_query, flags=re.MULTILINE)
+            
+            # Remove PRIMARY KEY
+            create_table_query = re.sub(r'^.*PRIMARY KEY.*$\n?', '', create_table_query, flags=re.MULTILINE)
+            
+            # Remove NOT NULL
+            create_table_query = create_table_query.replace(" NOT NULL", " NULL")
+            
+            # Remove end comma
+            create_table_query = re.sub(r",\s*\)", ")", create_table_query, flags=re.IGNORECASE)
             
             create_table_query = create_table_query.replace(table, f"L_STG_{table}")
             return create_table_query

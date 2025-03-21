@@ -24,7 +24,7 @@ class MySQLConnector:
         last_id = 0
         
         if self.load_method == "incremental":
-            batch_key = {self.date_key}
+            batch_key = self.date_key
             query = f"SELECT {self.columns} FROM {self.database}.{self.table} WHERE {batch_key} >= '{self.yesterday_date}' ORDER BY {batch_key} LIMIT {chunk_size}"
         else:
             batch_key = "id"
@@ -57,8 +57,9 @@ class MySQLConnector:
             if safety_net == 1000:
                 print("reached safety net")
                 break
-
-        df_final = pd.concat(dfs, ignore_index=True).drop_duplicates()
+        
+        # return empty dataframe is dfs empty
+        df_final = pd.concat(dfs, ignore_index=True).drop_duplicates() if dfs else pd.DataFrame()
         
         create_table_query = self.get_create_table_query(hook, self.database, self.table)
         

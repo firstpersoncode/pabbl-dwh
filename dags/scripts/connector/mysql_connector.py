@@ -34,11 +34,8 @@ class MySQLConnector:
         dfs = []
         
         prev_last_batch_key = None
-        safety_net = 0
         while True:
             chunk = pd.read_sql_query(query, con=engine)
-            print(f'{self.table} batch query: ', query)
-            print(f'{self.table} batch result: ', len(chunk))
             
             if chunk.empty:
                 break
@@ -52,14 +49,11 @@ class MySQLConnector:
             prev_last_batch_key = last_batch_key
             
             query = f"SELECT {self.columns} FROM {self.database}.{self.table} WHERE {batch_key} >= '{last_batch_key}' ORDER BY {batch_key} LIMIT {chunk_size}"
-
-            safety_net += 1
-            if safety_net == 1000:
-                print("reached safety net")
-                break
         
         # return empty dataframe is dfs empty
         df_final = pd.concat(dfs, ignore_index=True).drop_duplicates() if dfs else pd.DataFrame()
+        
+        print(f'{self.table} total rows: ', len(df_final))
         
         create_table_query = self.get_create_table_query(hook, self.database, self.table)
         
@@ -130,10 +124,8 @@ class MySQLConnector:
             if self.table_exists(hook, self.database, self.table):
                 if self.load_method == "full load":
                     query = f"TRUNCATE TABLE {self.database}.{self.table}"
-                    print(query)
                     hook.run(query)
                 elif self.load_method == "incremental":
-                    print(self.data.head())
                     query = f"DELETE FROM {self.database}.{self.table} WHERE {self.join_key} IN ({', '.join(map(str, self.data[self.join_key].tolist()))})"
                     print(query)
                     hook.run(query)
@@ -141,7 +133,6 @@ class MySQLConnector:
             else:
                 if self.create_table_query is not None:
                     print(f"Table doesn't exist. Creating table {self.table}..")
-                    print(self.create_table_query)
                     hook.run(self.create_table_query)
             
             try:

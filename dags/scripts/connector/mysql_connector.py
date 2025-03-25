@@ -99,10 +99,13 @@ class MySQLConnector:
             create_table_query = re.sub(r'^.*CONSTRAINT.*$\n?', '', create_table_query, flags=re.MULTILINE)
             
             # Remove PRIMARY KEY
-            create_table_query = re.sub(r'^.*PRIMARY KEY.*$\n?', '', create_table_query, flags=re.MULTILINE)
+            # create_table_query = re.sub(r'^.*PRIMARY KEY.*$\n?', '', create_table_query, flags=re.MULTILINE)
             
             # Remove NOT NULL
             create_table_query = create_table_query.replace(" NOT NULL", " NULL")
+            
+            # Fix Id NULL
+            create_table_query = create_table_query.replace("`id` int(11) NULL ", "`id` int(11) NOT NULL ")
             
             # Remove end comma
             create_table_query = re.sub(r",\s*\)", ")", create_table_query, flags=re.IGNORECASE)

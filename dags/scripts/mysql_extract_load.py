@@ -73,7 +73,7 @@ if __name__ == "__main__":
             row['yesterday_date'] = yesterday_date
             task_queue.put(row)
 
-        num_workers = min(2, len(list_table))
+        num_workers = min(1, len(list_table))
         processes = []
         for _ in range(num_workers):
             p = Process(target=process_table, args=(task_queue,))

@@ -202,11 +202,9 @@ class MySQLConnector:
                 query = f"SELECT {self.columns} FROM {self.database}.{self.table} WHERE {batch_key} >= '{last_batch_key}' ORDER BY {batch_key} LIMIT {chunk_size}"
                 
                 if len(dfs) > 1000000:
-                    print(f"inserting {len(dfs)} rows..")
                     df_final = pd.concat(dfs, ignore_index=True).drop_duplicates(subset=["id"], keep='last')
-                    
                     try:
-                        print(f"Loading data to {self.d_table}...")
+                        print(f"Loading {len(df_final)} row data to {self.d_table}...")
                         df_final.to_sql(name=self.d_table, con=engine_dest, if_exists="append", index=False, chunksize=10000)
                     except Exception as e:
                         print(f'Failed to insert data: {str(e)}')
@@ -214,11 +212,10 @@ class MySQLConnector:
                     
                     dfs = []
                     
-            print(f"inserting {len(dfs)} rows..")
             df_final = pd.concat(dfs, ignore_index=True).drop_duplicates(subset=["id"], keep='last')
             
             try:
-                print(f"Loading data to {self.d_table}...")
+                print(f"Loading {len(df_final)} row data to {self.d_table}...")
                 df_final.to_sql(name=self.d_table, con=engine_dest, if_exists="append", index=False, chunksize=10000)
             except Exception as e:
                 print(f'Failed to insert data: {str(e)}')

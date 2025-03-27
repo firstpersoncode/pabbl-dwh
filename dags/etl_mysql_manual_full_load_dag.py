@@ -20,12 +20,12 @@ airflow_home = Variable.get("airflow_home")
 dag = DAG(
     dag_name,
     default_args=default_args,
-    schedule_interval='0 1 * * *',
+    schedule_interval=None,
     catchup=False,
     concurrency=1,
     max_active_runs=1,
     tags=['source:mysql','destination:mysql', 'etl', 'manual', 'full_load'],
-    params={"config_id": "1"}
+    params={"config_id": "9"}
 )
 
 start_task = DummyOperator(

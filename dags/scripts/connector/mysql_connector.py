@@ -202,6 +202,7 @@ class MySQLConnector:
                 query = f"SELECT {self.columns} FROM {self.database}.{self.table} WHERE {batch_key} >= '{last_batch_key}' ORDER BY {batch_key} LIMIT {chunk_size}"
                 
                 if len(dfs) > 100:
+                    df_final = pd.DataFrame()
                     df_final = pd.concat(dfs, ignore_index=True).drop_duplicates(subset=["id"], keep='last')
                     try:
                         print("Deleting data from destination table...")
@@ -214,7 +215,7 @@ class MySQLConnector:
                         raise
                     
                     dfs = []
-                    
+            df_final = pd.DataFrame()
             df_final = pd.concat(dfs, ignore_index=True).drop_duplicates(subset=["id"], keep='last')
             
             try:

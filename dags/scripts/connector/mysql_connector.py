@@ -11,6 +11,9 @@ class MySQLConnector:
     database: str
     table: str
     load_method: str
+    d_conn_id: str = None
+    d_database: str = None
+    d_table: str = None
     date_key: str = None
     join_key: str = None
     yesterday_date: str = None
@@ -152,3 +155,74 @@ class MySQLConnector:
         finally:
             if engine is not None:
                 engine.dispose() 
+                
+    def extract_and_load(self):
+        try: 
+            # define connection
+            hook_source = MySqlHook(mysql_conn_id=self.conn_id)
+            hook_dest = MySqlHook(mysql_conn_id=self.d_conn_id)
+            engine = hook_source.get_sqlalchemy_engine()
+            engine_dest = hook_dest.get_sqlalchemy_engine()
+            
+            # defince chunksize
+            chunk_size = 10000
+            last_id = 0
+            
+            # get DDL query for source table
+            create_table_query = self.get_create_table_query(hook_source, self.database, self.table)
+            
+            # truncate if table exists otherwise create table
+            if self.table_exists(hook_dest, self.database, self.table):
+                query = f"TRUNCATE TABLE {self.database}.{self.table}"
+                hook_dest.run(query)
+            elif create_table_query is not None:
+                print(f"Table doesn't exist. Creating table {self.table}..")
+                hook_dest.run(self.create_table_query)
+            
+            batch_key = "id"
+            query = f"SELECT {self.columns} FROM {self.database}.{self.table} WHERE {batch_key} >= {last_id} ORDER BY {batch_key} LIMIT {chunk_size}"
+                
+            dfs = []
+            
+            prev_last_batch_key = None
+            while True:
+                chunk = pd.read_sql_query(query, con=engine)
+                
+                if chunk.empty:
+                    break
+
+                dfs.append(chunk)
+                last_batch_key = chunk[batch_key].max()
+
+                if last_batch_key == prev_last_batch_key:
+                    break
+                
+                prev_last_batch_key = last_batch_key
+                
+                query = f"SELECT {self.columns} FROM {self.database}.{self.table} WHERE {batch_key} >= '{last_batch_key}' ORDER BY {batch_key} LIMIT {chunk_size}"
+                
+                if len(dfs) > 1000000:
+                    print(f"inserting {len(dfs)} rows..")
+                    df_final = pd.concat(dfs, ignore_index=True).drop_duplicates(subset=["id"], keep='last')
+                    
+                    try:
+                        print(f"Loading data to {self.table}...")
+                        df_final.to_sql(name=self.table, con=engine_dest, if_exists="append", index=False, chunksize=10000)
+                    except Exception as e:
+                        print(f'Failed to insert data: {str(e)}')
+                        raise
+                    
+                    dfs = []
+                    
+            print(f"inserting {len(dfs)} rows..")
+            df_final = pd.concat(dfs, ignore_index=True).drop_duplicates(subset=["id"], keep='last')
+            
+            try:
+                print(f"Loading data to {self.table}...")
+                df_final.to_sql(name=self.table, con=engine_dest, if_exists="append", index=False, chunksize=10000)
+            except Exception as e:
+                print(f'Failed to insert data: {str(e)}')
+                raise
+            
+        except Exception as e:
+            print(f"Error extract and load data. {e}")

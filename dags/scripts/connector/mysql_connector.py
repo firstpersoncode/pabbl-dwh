@@ -204,6 +204,9 @@ class MySQLConnector:
                 if len(dfs) > 1000000:
                     df_final = pd.concat(dfs, ignore_index=True).drop_duplicates(subset=["id"], keep='last')
                     try:
+                        print("Deleting data from destination table...")
+                        query = f"DELETE FROM {self.d_database}.{self.d_table} WHERE id IN ({', '.join(map(str, df_final['id'].tolist()))})"
+                        hook_dest.run(query)
                         print(f"Loading {len(df_final)} row data to {self.d_table}...")
                         df_final.to_sql(name=self.d_table, con=engine_dest, if_exists="append", index=False, chunksize=10000)
                     except Exception as e:
@@ -215,6 +218,9 @@ class MySQLConnector:
             df_final = pd.concat(dfs, ignore_index=True).drop_duplicates(subset=["id"], keep='last')
             
             try:
+                print("Deleting data from destination table...")
+                query = f"DELETE FROM {self.d_database}.{self.d_table} WHERE id IN ({', '.join(map(str, df_final['id'].tolist()))})"
+                hook_dest.run(query)
                 print(f"Loading {len(df_final)} row data to {self.d_table}...")
                 df_final.to_sql(name=self.d_table, con=engine_dest, if_exists="append", index=False, chunksize=10000)
             except Exception as e:

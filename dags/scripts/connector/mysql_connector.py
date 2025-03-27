@@ -51,7 +51,7 @@ class MySQLConnector:
             query = f"SELECT {self.columns} FROM {self.database}.{self.table} WHERE {batch_key} >= '{last_batch_key}' ORDER BY {batch_key} LIMIT {chunk_size}"
         
         # return empty dataframe is dfs empty
-        df_final = pd.concat(dfs, ignore_index=True).drop_duplicates() if dfs else pd.DataFrame()
+        df_final = pd.concat(dfs, ignore_index=True).drop_duplicates(subset=["id"], keep='last') if dfs else pd.DataFrame()
         
         print(f'{self.table} total rows: ', len(df_final))
         

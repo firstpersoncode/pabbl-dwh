@@ -44,7 +44,8 @@ end = DummyOperator(
 extract_load_adjoe = PythonOperator(
     task_id=f'extract_load_adjoe',
     python_callable=etl_adjoe_statistic,
-    provide_context=True
+    provide_context=True,
+    dag=dag
 )
 
 # extract_load_tapjoy = PythonOperator(

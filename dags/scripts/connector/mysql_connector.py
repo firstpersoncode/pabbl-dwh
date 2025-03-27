@@ -205,7 +205,7 @@ class MySQLConnector:
                     df_final = pd.concat(dfs, ignore_index=True).drop_duplicates(subset=["id"], keep='last')
                     try:
                         print("Deleting data from destination table...")
-                        query = f"DELETE FROM {self.d_database}.{self.d_table} WHERE id IN ({', '.join(map(str, df_final['id'].tolist()))})"
+                        query = f"DELETE FROM {self.d_database}.{self.d_table} WHERE id BETWEEN {df_final['id'].min()} AND {df_final['id'].max()}"
                         hook_dest.run(query)
                         print(f"Loading {len(df_final)} row data to {self.d_table}...")
                         df_final.to_sql(name=self.d_table, con=engine_dest, if_exists="append", index=False, chunksize=10000)
@@ -219,7 +219,7 @@ class MySQLConnector:
             
             try:
                 print("Deleting data from destination table...")
-                query = f"DELETE FROM {self.d_database}.{self.d_table} WHERE id IN ({', '.join(map(str, df_final['id'].tolist()))})"
+                query = f"DELETE FROM {self.d_database}.{self.d_table} WHERE id BETWEEN {df_final['id'].min()} AND {df_final['id'].max()}"
                 hook_dest.run(query)
                 print(f"Loading {len(df_final)} row data to {self.d_table}...")
                 df_final.to_sql(name=self.d_table, con=engine_dest, if_exists="append", index=False, chunksize=10000)

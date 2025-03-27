@@ -172,11 +172,11 @@ class MySQLConnector:
             create_table_query = self.get_create_table_query(hook_source, self.database, self.table)
             
             # truncate if table exists otherwise create table
-            if self.table_exists(hook_dest, self.database, self.table):
-                query = f"TRUNCATE TABLE {self.database}.{self.table}"
+            if self.table_exists(hook_dest, self.d_database, self.d_table):
+                query = f"TRUNCATE TABLE {self.d_database}.{self.d_table}"
                 hook_dest.run(query)
             elif create_table_query is not None:
-                print(f"Table doesn't exist. Creating table {self.table}..")
+                print(f"Table doesn't exist. Creating table {self.d_table}..")
                 hook_dest.run(self.create_table_query)
             
             batch_key = "id"
@@ -206,8 +206,8 @@ class MySQLConnector:
                     df_final = pd.concat(dfs, ignore_index=True).drop_duplicates(subset=["id"], keep='last')
                     
                     try:
-                        print(f"Loading data to {self.table}...")
-                        df_final.to_sql(name=self.table, con=engine_dest, if_exists="append", index=False, chunksize=10000)
+                        print(f"Loading data to {self.d_table}...")
+                        df_final.to_sql(name=self.d_table, con=engine_dest, if_exists="append", index=False, chunksize=10000)
                     except Exception as e:
                         print(f'Failed to insert data: {str(e)}')
                         raise
@@ -218,8 +218,8 @@ class MySQLConnector:
             df_final = pd.concat(dfs, ignore_index=True).drop_duplicates(subset=["id"], keep='last')
             
             try:
-                print(f"Loading data to {self.table}...")
-                df_final.to_sql(name=self.table, con=engine_dest, if_exists="append", index=False, chunksize=10000)
+                print(f"Loading data to {self.d_table}...")
+                df_final.to_sql(name=self.d_table, con=engine_dest, if_exists="append", index=False, chunksize=10000)
             except Exception as e:
                 print(f'Failed to insert data: {str(e)}')
                 raise

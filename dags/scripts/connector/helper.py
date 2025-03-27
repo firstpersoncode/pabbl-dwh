@@ -24,7 +24,7 @@ def get_etl_config_from_csv(dag_name: str) -> pd.DataFrame:
 def get_etl_config_from_csv_by_id(config_id: str) -> pd.DataFrame:
     config_path = os.path.join(os.path.dirname(__file__), '../config/etl_config.csv')
     df = pd.read_csv(config_path)
-    df_filtered = df[(df['id'] == config_id) & (df['is_active'] == 1)]
+    df_filtered = df[(df['id'] == int(config_id)) & (df['is_active'] == 1)]
     return df_filtered
 
 def run_test_query(airflow_home_path:str, file_path:str) -> pd.DataFrame:

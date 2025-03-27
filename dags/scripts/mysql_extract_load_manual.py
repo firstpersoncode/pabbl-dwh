@@ -15,7 +15,6 @@ def process_table(row):
     join_key = row['join_key']
     load_method = row['load_method']
     d_conn_id = 'mysql_dwh'
-    yesterday_date = row['yesterday_date']
     columns = row['columns']
 
     print(f'Processing table {s_table}...')

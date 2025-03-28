@@ -169,11 +169,12 @@ class MySQLConnector:
             last_id = 0
             wave = 1
             
-            if self.d_table == 'L_STG_P_Users':
-                self.d_table = 'L_STG_P_Users_test'
-            
             # get DDL query for source table
             create_table_query = self.get_create_table_query(hook_source, self.database, self.table)
+            
+            if self.d_table == 'L_STG_P_Users':
+                self.d_table = 'L_STG_P_Users_test'
+                create_table_query = create_table_query.replace('L_STG_P_Users', 'L_STG_P_Users_test')
             
             # truncate if table exists otherwise create table
             if self.table_exists(hook_dest, self.d_database, self.d_table):

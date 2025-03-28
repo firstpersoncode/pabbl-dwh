@@ -223,9 +223,6 @@ class MySQLConnector:
                     # reset dfs
                     dfs = []
                     
-                    # keep only last 2_000_000 ids
-                    ids_to_exclude = set(list(ids_to_exclude)[-2_000_000:])
-                    
             df_final = pd.DataFrame()
             df_final = pd.concat(dfs, ignore_index=True).drop_duplicates(subset=["id"], keep='last')
             

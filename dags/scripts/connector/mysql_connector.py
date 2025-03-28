@@ -204,7 +204,7 @@ class MySQLConnector:
                 
                 prev_last_batch_key = last_batch_key
                 
-                query = f"SELECT {self.columns} FROM {self.database}.{self.table} WHERE {batch_key} >= '{last_batch_key}' ORDER BY {batch_key} LIMIT {chunk_size}"
+                query = f"SELECT {self.columns} FROM {self.database}.{self.table} WHERE {batch_key} > '{last_batch_key}' ORDER BY {batch_key} LIMIT {chunk_size}"
                 
                 if len(dfs) > 100:
                     print("Processing wave", wave)

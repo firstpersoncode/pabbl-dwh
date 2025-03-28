@@ -167,6 +167,7 @@ class MySQLConnector:
             # defince chunksize
             chunk_size = 10000
             last_id = 0
+            wave = 1
             
             # get DDL query for source table
             create_table_query = self.get_create_table_query(hook_source, self.database, self.table)
@@ -202,6 +203,9 @@ class MySQLConnector:
                 query = f"SELECT {self.columns} FROM {self.database}.{self.table} WHERE {batch_key} >= '{last_batch_key}' ORDER BY {batch_key} LIMIT {chunk_size}"
                 
                 if len(dfs) > 100:
+                    print("Processing wave", wave)
+                    wave += 1
+                    
                     df_final = pd.DataFrame()
                     df_final = pd.concat(dfs, ignore_index=True).drop_duplicates(subset=["id"], keep='last')
                     try:

@@ -184,10 +184,14 @@ class MySQLConnector:
             query = f"SELECT {self.columns} FROM {self.database}.{self.table} WHERE {batch_key} >= {last_id} ORDER BY {batch_key} LIMIT {chunk_size}"
                 
             dfs = []
+            ids_to_exclude = set()
             
             prev_last_batch_key = None
             while True:
                 chunk = pd.read_sql_query(query, con=engine)
+                
+                # exclude ids that already loaded
+                chunk = chunk[~chunk["id"].isin(ids_to_exclude)]
                 
                 if chunk.empty:
                     break
@@ -202,31 +206,30 @@ class MySQLConnector:
                 
                 query = f"SELECT {self.columns} FROM {self.database}.{self.table} WHERE {batch_key} >= '{last_batch_key}' ORDER BY {batch_key} LIMIT {chunk_size}"
                 
-                if len(dfs) > 10:
+                if len(dfs) > 100:
                     print("Processing wave", wave)
                     wave += 1
                     
                     df_final = pd.DataFrame()
                     df_final = pd.concat(dfs, ignore_index=True).drop_duplicates(subset=["id"], keep='last')
+                    ids_to_exclude.update(df_final["id"].tolist())
                     try:
-                        print("Deleting data from destination table...")
-                        with engine_dest.connect() as connection:
-                            query = f"DELETE FROM {self.d_table} WHERE id BETWEEN {df_final['id'].min()} AND {df_final['id'].max()}"
-                            connection.execute(query)
                         print(f"Loading {len(df_final)} row data to {self.d_table}...")
                         df_final.to_sql(name=self.d_table, con=engine_dest, if_exists="append", index=False, chunksize=10000)
                     except Exception as e:
                         print(f'Failed to insert data: {str(e)}')
                         raise
                     
+                    # reset dfs
                     dfs = []
+                    
+                    # keep only last 2_000_000 ids
+                    ids_to_exclude = set(list(ids_to_exclude)[-2_000_000:])
+                    
             df_final = pd.DataFrame()
             df_final = pd.concat(dfs, ignore_index=True).drop_duplicates(subset=["id"], keep='last')
             
             try:
-                print("Deleting data from destination table...")
-                query = f"DELETE FROM {self.d_table} WHERE id BETWEEN {df_final['id'].min()} AND {df_final['id'].max()}"
-                hook_dest.run(query)
                 print(f"Loading {len(df_final)} row data to {self.d_table}...")
                 df_final.to_sql(name=self.d_table, con=engine_dest, if_exists="append", index=False, chunksize=10000)
             except Exception as e:

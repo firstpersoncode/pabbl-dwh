@@ -206,7 +206,7 @@ class MySQLConnector:
                 
                 query = f"SELECT {self.columns} FROM {self.database}.{self.table} WHERE {batch_key} >= '{last_batch_key}' ORDER BY {batch_key} LIMIT {chunk_size}"
                 
-                if len(dfs) > 50:
+                if len(dfs) > 10:
                     print("Processing wave", wave)
                     wave += 1
                     
@@ -214,8 +214,9 @@ class MySQLConnector:
                     df_final = pd.concat(dfs, ignore_index=True).drop_duplicates(subset=["id"], keep='last')
                     try:
                         print("Deleting data from destination table...")
-                        query = f"DELETE FROM {self.d_database}.{self.d_table} WHERE id BETWEEN {df_final['id'].min()} AND {df_final['id'].max()}"
-                        hook_dest.run(query)
+                        with engine_dest.connect() as connection:
+                            query = f"DELETE FROM {self.d_database}.{self.d_table} WHERE id BETWEEN {df_final['id'].min()} AND {df_final['id'].max()}"
+                            connection.execute(query)
                         print(f"Loading {len(df_final)} row data to {self.d_table}...")
                         df_final.to_sql(name=self.d_table, con=engine_dest, if_exists="append", index=False, chunksize=10000)
                     except Exception as e:

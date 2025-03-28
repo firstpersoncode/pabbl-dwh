@@ -169,6 +169,9 @@ class MySQLConnector:
             last_id = 0
             wave = 1
             
+            if self.d_table == 'L_STG_P_Users':
+                self.d_table = 'L_STG_P_Users_test'
+            
             # get DDL query for source table
             create_table_query = self.get_create_table_query(hook_source, self.database, self.table)
             

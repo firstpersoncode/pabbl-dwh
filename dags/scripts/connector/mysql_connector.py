@@ -172,10 +172,6 @@ class MySQLConnector:
             # get DDL query for source table
             create_table_query = self.get_create_table_query(hook_source, self.database, self.table)
             
-            if self.d_table == 'L_STG_P_Users':
-                self.d_table = 'L_STG_P_Users_test'
-                create_table_query = create_table_query.replace('L_STG_P_Users', 'L_STG_P_Users_test')
-            
             # truncate if table exists otherwise create table
             if self.table_exists(hook_dest, self.d_database, self.d_table):
                 query = f"TRUNCATE TABLE {self.d_database}.{self.d_table}"
@@ -215,7 +211,7 @@ class MySQLConnector:
                     try:
                         print("Deleting data from destination table...")
                         with engine_dest.connect() as connection:
-                            query = f"DELETE FROM {self.d_database}.{self.d_table} WHERE id BETWEEN {df_final['id'].min()} AND {df_final['id'].max()}"
+                            query = f"DELETE FROM {self.d_table} WHERE id BETWEEN {df_final['id'].min()} AND {df_final['id'].max()}"
                             connection.execute(query)
                         print(f"Loading {len(df_final)} row data to {self.d_table}...")
                         df_final.to_sql(name=self.d_table, con=engine_dest, if_exists="append", index=False, chunksize=10000)
@@ -229,7 +225,7 @@ class MySQLConnector:
             
             try:
                 print("Deleting data from destination table...")
-                query = f"DELETE FROM {self.d_database}.{self.d_table} WHERE id BETWEEN {df_final['id'].min()} AND {df_final['id'].max()}"
+                query = f"DELETE FROM {self.d_table} WHERE id BETWEEN {df_final['id'].min()} AND {df_final['id'].max()}"
                 hook_dest.run(query)
                 print(f"Loading {len(df_final)} row data to {self.d_table}...")
                 df_final.to_sql(name=self.d_table, con=engine_dest, if_exists="append", index=False, chunksize=10000)

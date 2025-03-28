@@ -178,7 +178,7 @@ class MySQLConnector:
                 hook_dest.run(query)
             elif create_table_query is not None:
                 print(f"Table doesn't exist. Creating table {self.d_table}..")
-                hook_dest.run(self.create_table_query)
+                hook_dest.run(create_table_query)
             
             batch_key = "id"
             query = f"SELECT {self.columns} FROM {self.database}.{self.table} WHERE {batch_key} >= {last_id} ORDER BY {batch_key} LIMIT {chunk_size}"

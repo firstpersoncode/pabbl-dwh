@@ -40,7 +40,7 @@ end_task = DummyOperator(
 
 extract_task = BashOperator(
     task_id='extract_load',
-    bash_command=f'python3 {airflow_home}/dags/scripts/mysql_extract_load_manual.py ' + '{{ params.config_id }}',
+    bash_command=f'python3 {airflow_home}/dags/scripts/etl/mysql_extract_load_manual.py ' + '{{ params.config_id }}',
     dag=dag
 )
 

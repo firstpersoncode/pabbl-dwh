@@ -42,7 +42,7 @@ end_task = DummyOperator(
 
 extract_task = BashOperator(
     task_id='extract_load',
-    bash_command=f'python3 {airflow_home}/dags/scripts/elastic_extract_load.py {dag_name}' + ' {{ds}}',
+    bash_command=f'python3 {airflow_home}/dags/scripts/etl/elastic_extract_load.py {dag_name}' + ' {{ds}}',
     dag=dag
 )
 

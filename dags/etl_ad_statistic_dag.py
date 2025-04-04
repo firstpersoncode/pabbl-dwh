@@ -2,7 +2,7 @@ from datetime import datetime, timedelta
 from airflow import DAG
 from airflow.models import Variable
 from airflow.operators.python import PythonOperator
-from scripts.utils.adstatistic_utils import etl_adjoe_statistic, etl_tapjoy_statistic
+from scripts.etl.ad_statistic.ad_statistic_utils import etl_adjoe_statistic, etl_tapjoy_statistic
 import os
 from airflow.operators.dummy import DummyOperator
 
@@ -48,10 +48,10 @@ extract_load_adjoe = PythonOperator(
     dag=dag
 )
 
-# extract_load_tapjoy = PythonOperator(
-#     task_id=f'extract_load_tapjoy',
-#     python_callable=etl_tapjoy_statistic,
-#     provide_context=True
-# )
+extract_load_tapjoy = PythonOperator(
+    task_id=f'extract_load_tapjoy',
+    python_callable=etl_tapjoy_statistic,
+    provide_context=True
+)
 
 start >> [extract_load_adjoe] >> end

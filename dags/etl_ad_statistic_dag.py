@@ -22,7 +22,7 @@ dag = DAG(
     dag_name,
     default_args=default_args,
     description='Extract ads statistics and load to MySQL',
-    schedule_interval='0 1 * * *',
+    schedule_interval='0 10 * * *',
     start_date=datetime(2025, 3, 1),
     catchup=False,
     tags=['source:api', 'destination:mysql', 'etl'],
@@ -48,10 +48,36 @@ extract_load_adjoe = PythonOperator(
     dag=dag
 )
 
-extract_load_tapjoy = PythonOperator(
-    task_id=f'extract_load_tapjoy',
+extract_load_tapjoy_roli = PythonOperator(
+    task_id=f'extract_load_tapjoy_roli',
     python_callable=etl_tapjoy_statistic,
+    op_kwargs={
+        'app_id': 'roli'
+    },
+    dag=dag,
     provide_context=True
 )
 
-start >> [extract_load_adjoe] >> end
+extract_load_tapjoy_adsgift = PythonOperator(
+    task_id=f'extract_load_tapjoy_adsgift',
+    python_callable=etl_tapjoy_statistic,
+    op_kwargs={
+        'app_id': 'adsgift'
+    },
+    dag=dag,
+    provide_context=True
+)
+
+extract_load_tapjoy_screenbuddy = PythonOperator(
+    task_id=f'extract_load_tapjoy_screenbuddy',
+    python_callable=etl_tapjoy_statistic,
+    op_kwargs={
+        'app_id': 'screenbuddy',
+        'start_date': (dag.params.get('start_date') or (datetime.now() - timedelta(days=3)).strftime('%Y-%m-%d')),
+        'end_date': (dag.params.get('end_date') or (datetime.now() - timedelta(days=1)).strftime('%Y-%m-%d'))
+    },
+    dag=dag,
+    provide_context=True
+)
+
+start >> [extract_load_adjoe, extract_load_tapjoy_roli, extract_load_tapjoy_adsgift, extract_load_tapjoy_screenbuddy] >> end

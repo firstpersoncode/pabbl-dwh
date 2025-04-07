@@ -17,7 +17,7 @@ default_args = {
     "email": ["f.nancy@pabbl.com"]
 }
 
-dag_name = 'etl_elastic_daily_dag'
+dag_name = 'etl_elastic_daily'
 airflow_home = Variable.get("airflow_home")
 
 dag = DAG(

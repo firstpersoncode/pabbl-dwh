@@ -173,6 +173,7 @@ def etl_adjoe_statistic(execution_date: datetime, **context) -> None:
         raise
 
 def get_tapjoy_access_token() -> str:
+    logger.info("Fetching Tapjoy access token..")
     url = "https://api.tapjoy.com/v1/oauth2/token"
     payload = {}
     token = "WlRSalpXSXlNMll0TVRWak5DMDBObU0wTFdKaE9EZ3RPRE14TURCaFptUmtabVkwT2psaVVGWlJlV3RDYWtabFNVbzViek5pTlVWQlkxVnBNa3RrY1VZelF6VjRRVWxRWkdvMVNtRnlRV2hNYVhrNFlXSklTV2RhZDJoTUsweFNNMmRyZDFwR1UxcDZUMXBrVFZsNE9XUjRVVFl3ZFhaMGQxQjNQVDA9"
@@ -201,10 +202,14 @@ def etl_tapjoy_statistic(app_id: str, execution_date: datetime, **context) -> No
     }
 
     url = "https://api.tapjoy.com/graphql?query={publisher{placementNameAndAppId (appId: "+ app_id_list[app_id] +", placementName: \"Offerwall\") {idnamecontents {idnametypeecpmSettings {countrycpmFloorTypeprice}} insights(timeRange: {from: \""+ start_date +"\"T00:00:00Z\", until: \""+ end_date +"T00:00:00Z\"} timeIncrement: DAILY) {reports {clicksconversionsimpressionsdailyUniqueViewersdailyUniqueConversionsearnings} timestamps}}}}"
+    header = {
+        "Authorization": "Bearer " + get_tapjoy_access_token(),
+        "Content-Type": "application/json"
+    }
     provider = "Tapjoy"
 
     try:
-        data = fetch_provider_statistics(url, provider, method="POST")
+        data = fetch_provider_statistics(url, provider, method="POST", headers=header)
         logger.info(f"{len(data)} records retrieved")
         
         if not data:

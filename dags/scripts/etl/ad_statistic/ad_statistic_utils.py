@@ -9,14 +9,15 @@ from tenacity import retry, stop_after_attempt, wait_exponential
 from urllib3.util.retry import Retry
 from ..connector.mysql_connector import MySQLConnector
 import base64
+import hashlib
 
 logger = logging.getLogger(__name__)
 
 D_CONN_ID = 'mysql_dwh'
-D_DATABASE = 'pabbl_dwh'
+D_DATABASE = 'PabblDWH'
 D_TABLE = 'L_STG_TP_AdsStatistic'
 LOAD_METHOD = 'incremental'
-JOIN_KEY = "CONCAT(date, provider, COALESCE(platform, '-'))"
+JOIN_KEY = "id"
 
 def decrypt_base64(encoded_str: str) -> str:
     try:
@@ -36,35 +37,29 @@ def create_session_with_retry():
     session.mount('https://', HTTPAdapter(max_retries=retries))
     return session
 
-def create_provider_list_schema():
+def create_provider_statistic_schema() -> dict:
     return {
-        'app': None,
-        'applicationId': None,
-        'provider': None,
-        'placement': None
+        "date": None,
+        "impressions": None,
+        "clicks": None,
+        "conversions": None,
+        "earnings": None,
+        "currency": None,
+        "sdkBootups": None,
+        "uniqueViewers": None,
+        "uniqueConversions": None,
+        "eCpm": None,
+        "platform": None,
+        "coinSum": None,
+        "appName": None,
+        "storeId": None,
+        "placement": None,
     }
 
-class ProviderStatisticSchema(TypedDict, total=False):
-    date: Optional[str]
-    impressions: Optional[int]
-    clicks: Optional[int]
-    conversions: Optional[float]
-    earnings: Optional[float]
-    currency: Optional[str]
-    sdkBootups: Optional[int]
-    dailyUniqueViewers: Optional[int]
-    dailyUniqueConversions: Optional[int]
-    eCpm: Optional[float]
-    platform: Optional[str]
-    coinSum: Optional[int]
-    appName: Optional[str]
-    storeId: Optional[str]
-    placement: Optional[str]
-
-def create_provider_statistic_schema() -> ProviderStatisticSchema:
-    return ProviderStatisticSchema()
-
 def process_tapjoy_data(data):
+    if 'errors' in data:
+        raise Exception(f"Error in response: {data['errors']}")
+    
     reports = data['data']['publisher']['placementNameAndAppId']['insights']['reports'][0]
     timestamps = data['data']['publisher']['placementNameAndAppId']['insights']['timestamps']
     
@@ -76,10 +71,10 @@ def process_tapjoy_data(data):
             'impressions': reports['impressions'][i],
             'clicks': reports['clicks'][i],
             'conversions': reports['conversions'][i],
-            'earnings': reports['earnings'][i],
+            'earnings': reports['earnings'][i] / 1_000_000,
             'currency': 'USD',
-            'daily_unique_viewers': reports['dailyUniqueViewers'][i],
-            'daily_unique_conversions': reports['dailyUniqueConversions'][i],
+            'uniqueViewers': reports['dailyUniqueViewers'][i],
+            'uniqueConversions': reports['dailyUniqueConversions'][i],
         })
         results.append(result)
     return results
@@ -103,6 +98,31 @@ def process_adjoe_data(data):
         results.append(result)
     return results
 
+def convert_and_cast_provider_stats(data) -> pd.DataFrame:
+    df = pd.DataFrame(data)
+
+    dtype_map = {
+        "date": "string",
+        "impressions": "Int64",
+        "clicks": "Int64",
+        "conversions": "float64",
+        "earnings": "float64",
+        "currency": "string",
+        "sdkBootups": "Int64",
+        "uniqueViewers": "Int64",
+        "uniqueConversions": "Int64",
+        "eCpm": "float64",
+        "platform": "string",
+        "coinSum": "Int64",
+        "appName": "string",
+        "storeId": "string",
+        "placement": "string",
+    }
+
+    applicable_dtypes = {col: dtype for col, dtype in dtype_map.items() if col in df.columns}
+
+    return df.astype(applicable_dtypes)
+
 @retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=4, max=10))
 def fetch_provider_statistics(url: str, provider: str, method: str = "GET", params: dict = {}, headers: dict = {}) -> List[Dict[str, Any]]:
     print("url: ", url)
@@ -119,11 +139,13 @@ def fetch_provider_statistics(url: str, provider: str, method: str = "GET", para
         data = response.json()
 
         if provider == 'Tapjoy':
-            return process_tapjoy_data(data)
+            data = process_tapjoy_data(data)
         elif provider == 'Adjoe':
-            return process_adjoe_data(data)
+            data = process_adjoe_data(data)
         else:
             return {"error": "Unsupported provider"}
+        
+        return convert_and_cast_provider_stats(data)
             
     except requests.exceptions.RequestException as e:
         logger.error(f"Error fetching data: {str(e)}")
@@ -145,16 +167,15 @@ def etl_adjoe_statistic(execution_date: datetime, **context) -> None:
     
     try:
         logger.info('extracting from API..')
-        data = fetch_provider_statistics(url, provider, params)
-        logger.info(f"{len(data)} records retrieved")
+        df = fetch_provider_statistics(url, provider, params=params)
+        logger.info(f"{len(df)} records retrieved")
         
-        if not data:
+        if df.empty:
             logger.warning(f"No data received for {provider} on {date_str}")
             return
             
-        df = pd.DataFrame(data)
-        
         df['provider'] = provider
+        df['id'] = df.apply(lambda row: hashlib.md5(f"{row['date']}{row['provider']}".encode()).hexdigest(), axis=1)
         
         if 'date' in df.columns:
             df['date'] = pd.to_datetime(df['date'])
@@ -193,15 +214,56 @@ def get_tapjoy_access_token() -> str:
 def etl_tapjoy_statistic(app_id: str, execution_date: datetime, **context) -> None:
     date_str = (execution_date - timedelta(days=1)).strftime('%Y-%m-%d')
     start_date = context["params"]["start_date"] if context["params"]["start_date"] else date_str
-    end_date = context["params"]["end_date"] if context["params"]["end_date"] else date_str
+    end_date = context["params"]["end_date"] if context["params"]["end_date"] else execution_date.strftime('%Y-%m-%d')
     
-    app_id_list = {
-        "roli": "1b61c072-396a-495e-bed4-556c58f8fa33",
-        "adsgift": "83d44f23-6da7-47d6-a44f-3db653d25c68",
-        "screenbuddy": "b68f8f74-9bb6-4b0f-bb2a-c3a4fc70c109"
+    app_config = {
+        "roli": {
+            "app_id": "1b61c072-396a-495e-bed4-556c58f8fa33",
+            "placement_name": "Offerwall"
+        },
+        "adsgift": {
+            "app_id": "83d44f23-6da7-47d6-a44f-3db653d25c68",
+            "placement_name": "tapjoy_ow_173"
+        },
+        "screenbuddy": {
+            "app_id": "b68f8f74-9bb6-4b0f-bb2a-c3a4fc70c109",
+            "placement_name": "tapjoy_offerwall_9"
+        }
     }
+    
+    placement_name = app_config[app_id]['placement_name']
+    apps_id = app_config[app_id]['app_id']
 
-    url = "https://api.tapjoy.com/graphql?query={publisher{placementNameAndAppId (appId: "+ app_id_list[app_id] +", placementName: \"Offerwall\") {idnamecontents {idnametypeecpmSettings {countrycpmFloorTypeprice}} insights(timeRange: {from: \""+ start_date +"\"T00:00:00Z\", until: \""+ end_date +"T00:00:00Z\"} timeIncrement: DAILY) {reports {clicksconversionsimpressionsdailyUniqueViewersdailyUniqueConversionsearnings} timestamps}}}}"
+    url = f"""https://api.tapjoy.com/graphql?query={{
+        publisher{{
+            placementNameAndAppId (appId: \"{apps_id}\", placementName: \"{placement_name}\") {{
+                id
+                name
+                contents {{
+                    id
+                    name
+                    type
+                    ecpmSettings {{
+                        country
+                        cpmFloorType
+                        price
+                    }}
+                }}
+                insights(timeRange: {{from: \"{start_date}T00:00:00Z\", until: \"{end_date}T00:00:00Z\"}} timeIncrement: DAILY) {{
+                    reports {{
+                        clicks
+                        conversions
+                        impressions
+                        dailyUniqueViewers
+                        dailyUniqueConversions
+                        earnings
+                    }}
+                    timestamps
+                }}
+            }}
+        }}
+    }}"""
+    
     header = {
         "Authorization": "Bearer " + get_tapjoy_access_token(),
         "Content-Type": "application/json"
@@ -209,16 +271,16 @@ def etl_tapjoy_statistic(app_id: str, execution_date: datetime, **context) -> No
     provider = "Tapjoy"
 
     try:
-        data = fetch_provider_statistics(url, provider, method="POST", headers=header)
-        logger.info(f"{len(data)} records retrieved")
+        df = fetch_provider_statistics(url, provider, method="POST", headers=header)
+        logger.info(f"{len(df)} records retrieved")
         
-        if not data:
+        if df.empty:
             logger.warning(f"No data received for {provider} on {date_str}")
             return
             
-        df = pd.DataFrame(data)
-        
         df['provider'] = provider
+        df['appName'] = app_id
+        df['id'] = df.apply(lambda row: hashlib.md5(f"{row['date']}{row['provider']}{row['appName']}".encode()).hexdigest(), axis=1)
         
         if 'date' in df.columns:
             df['date'] = pd.to_datetime(df['date'])
@@ -226,10 +288,10 @@ def etl_tapjoy_statistic(app_id: str, execution_date: datetime, **context) -> No
         MySQLConnector(
             conn_id=D_CONN_ID,
             database=D_DATABASE,
-            table=D_DATABASE,
+            table=D_TABLE,
             load_method=LOAD_METHOD,
             join_key=JOIN_KEY,
-            data=data
+            data=df
         ).load()
         
     except Exception as e:

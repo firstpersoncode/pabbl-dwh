@@ -12,11 +12,11 @@ default_args = {
     'email_on_failure': False,
     'email_on_retry': False,
     'retries': 3,
-    'retry_delay': timedelta(minutes=5),
+    'retry_delay': timedelta(minutes=1),
     "email": ["f.nancy@pabbl.com"]
 }
 
-dag_name = 'etl_ad_statistic'
+dag_name = 'etl_ad_statistic_tapjoy'
 
 dag = DAG(
     dag_name,
@@ -38,13 +38,6 @@ start = DummyOperator(
 
 end = DummyOperator(
     task_id='end',
-    dag=dag
-)
-
-extract_load_adjoe = PythonOperator(
-    task_id=f'extract_load_adjoe',
-    python_callable=etl_adjoe_statistic,
-    provide_context=True,
     dag=dag
 )
 
@@ -72,12 +65,10 @@ extract_load_tapjoy_screenbuddy = PythonOperator(
     task_id=f'extract_load_tapjoy_screenbuddy',
     python_callable=etl_tapjoy_statistic,
     op_kwargs={
-        'app_id': 'screenbuddy',
-        'start_date': (dag.params.get('start_date') or (datetime.now() - timedelta(days=3)).strftime('%Y-%m-%d')),
-        'end_date': (dag.params.get('end_date') or (datetime.now() - timedelta(days=1)).strftime('%Y-%m-%d'))
+        'app_id': 'screenbuddy'
     },
     dag=dag,
     provide_context=True
 )
 
-start >> [extract_load_adjoe, extract_load_tapjoy_roli, extract_load_tapjoy_adsgift, extract_load_tapjoy_screenbuddy] >> end
+start >> [extract_load_tapjoy_roli, extract_load_tapjoy_adsgift, extract_load_tapjoy_screenbuddy] >> end

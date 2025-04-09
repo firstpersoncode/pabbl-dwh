@@ -132,8 +132,14 @@ class MySQLConnector:
                     query = f"TRUNCATE TABLE {self.database}.{self.table}"
                     hook.run(query)
                 elif self.load_method == "incremental":
-                    query = f"DELETE FROM {self.database}.{self.table} WHERE {self.join_key} IN ({', '.join(map(str, self.data[self.join_key].tolist()))})"
-                    print(query)
+                    values = self.data[self.join_key].tolist()
+
+                    if isinstance(values[0], str):
+                        formatted_values = ', '.join(f'"{v}"' for v in values)
+                    else:
+                        formatted_values = ', '.join(map(str, values))
+                        
+                    query = f"DELETE FROM {self.database}.{self.table} WHERE {self.join_key} IN ({formatted_values})"
                     hook.run(query)
 
             else:

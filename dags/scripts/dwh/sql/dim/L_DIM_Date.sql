@@ -22,8 +22,8 @@ CREATE INDEX idx_firstDateOfWeek ON L_DIM_Date (firstDateOfWeek);
 CREATE INDEX idx_firstDateOfMonth ON L_DIM_Date (firstDateOfMonth);
 CREATE INDEX idx_firstDateOfYear ON L_DIM_Date (firstDateOfYear);
 
-DROP TEMPORARY TABLE IF EXISTS numbers;
-CREATE TEMPORARY TABLE IF NOT EXISTS numbers (n INT PRIMARY KEY);
+DROP TABLE IF EXISTS numbers;
+CREATE TABLE IF NOT EXISTS numbers (n INT PRIMARY KEY);
 
 INSERT INTO numbers (n) 
 SELECT (a.a + (10 * b.a) + (100 * c.a) + (1000 * d.a) + (10000 * e.a)) AS n
@@ -60,4 +60,4 @@ SELECT
 FROM numbers
 WHERE DATE_ADD('2010-01-01', INTERVAL n DAY) <= '2050-12-31';
 
-DROP TEMPORARY TABLE IF EXISTS numbers;
+DROP TABLE IF EXISTS numbers;

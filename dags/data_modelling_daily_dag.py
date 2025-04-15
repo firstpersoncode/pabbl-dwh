@@ -36,6 +36,12 @@ with DAG(
         dag=dag
     )
     
+    create_dim_L_DIM_Date = MySqlOperator(
+        task_id="create_dim_L_DIM_Date",
+        mysql_conn_id=mysql_dwh_conn_id,
+        sql=f'{query_path}/dim/L_DIM_Date.sql'
+    )
+    
     with TaskGroup(group_id='L_FACT_UserRedemption') as fact_user_redemption_group:
         create_fact_L_FACT_UserRedemption = MySqlOperator(
             task_id="create_fact_L_FACT_UserRedemption",

@@ -330,7 +330,7 @@ def etl_adgem_statistic(execution_date: datetime, **context) -> None:
     url = f"https://dashboard.adgem.com/v1/report?group_by[]=app_id&group_by[]=date&date_range[start_date]={start_date}%2000%3A00%3A00&date_range[end_date]={end_date}%2000%3A00%3A00"
     params = {}
     headers = {
-        "Authorization": api_key,
+        "Authorization": f"Bearer {api_key}",
         "Accept": "application/json"
     }
     provider = "Adgem"

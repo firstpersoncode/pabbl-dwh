@@ -125,11 +125,44 @@ def process_adgem_data(data):
     # Convert the date column to datetime format
     results['date'] = pd.to_datetime(results['date'], format='%m/%d/%y').dt.strftime('%Y-%m-%d')
     
-    # Convert numeric columns to appropriate types
+    # Apply safe_float to numeric columns
     results['ctr'] = results['ctr'].apply(safe_float)
     results['cver'] = results['cver'].apply(safe_float)
     results['ecpm'] = results['ecpm'].apply(safe_float)
     
+    return results
+
+def process_digital_turbine_data(data):
+    rows = []
+    publisher_id = data.get("publisherId")
+    
+    for app in data.get("apps", []):
+        app_id = app.get("appId")
+        
+        for spot in app.get("spots", []):
+            spot_id = spot.get("spotId")
+            
+            for unit in spot.get("units", []):
+                row = {
+                    "publisherId": publisher_id,
+                    "appId": app_id,
+                    "spotId": spot_id,
+                    **unit  # Merge unit data
+                }
+                rows.append(row)
+    
+    results = pd.DataFrame(rows)
+
+    # Convert date column to datetime format
+    results['date'] = pd.to_datetime(results['date'], unit='s').dt.strftime('%Y-%m-%d')
+    
+    results['contentCategories'] = results['contentCategories'].astype(str)
+    
+    # Apply safe_float to numeric columns
+    results['fillRate'] = results['fillRate'].apply(safe_float)
+    results['ctr'] = results['ctr'].apply(safe_float)
+    results['ecpm'] = results['ecpm'].apply(safe_float)
+    results['revenue'] = results['revenue'].apply(safe_float)
     return results
 
 def convert_and_cast_provider_stats(data) -> pd.DataFrame:
@@ -158,16 +191,16 @@ def convert_and_cast_provider_stats(data) -> pd.DataFrame:
     return df.astype(applicable_dtypes)
 
 @retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=4, max=10))
-def fetch_provider_statistics(url: str, provider: str, method: str = "GET", params: dict = {}, headers: dict = {}) -> List[Dict[str, Any]]:
+def fetch_provider_statistics(url: str, provider: str, method: str = "GET", params: dict = {}, headers: dict = {}, auth = None) -> List[Dict[str, Any]]:
     print("url: ", url)
     print("params: ", params)
     print("headers: ", headers)
     session = create_session_with_retry()
     try:
         if method == "POST":
-            response = session.post(url, headers=headers, data=params)
+            response = session.post(url, headers=headers, data=params, auth=auth)
         else:
-            response = session.get(url, headers=headers, params=params)
+            response = session.get(url, headers=headers, params=params, auth=auth)
             
         response.raise_for_status()
         data = response.json()
@@ -178,6 +211,8 @@ def fetch_provider_statistics(url: str, provider: str, method: str = "GET", para
             data = process_adjoe_data(data)
         elif provider == 'Adgem':
             return process_adgem_data(data)
+        elif provider == 'Digital Turbine':
+            return process_digital_turbine_data(data)
         else:
             return {"error": "Unsupported provider"}
         
@@ -370,6 +405,59 @@ def etl_adgem_statistic(execution_date: datetime, **context) -> None:
             conn_id=D_CONN_ID,
             database=D_DATABASE,
             table="L_STG_Adgem_AdsStatistic",
+            load_method=LOAD_METHOD,
+            join_key=JOIN_KEY,
+            data=df
+        ).load()
+        
+    except Exception as e:
+        logger.error(f"Error processing data: {str(e)}")
+        raise
+
+def generate_oauth(consumer_key, consumer_secret):
+    from requests_oauthlib import OAuth1
+    return OAuth1(
+        client_key=consumer_key,
+        client_secret=consumer_secret,
+        signature_method='HMAC-SHA1',
+        signature_type='query'
+    )
+    
+def etl_digital_turbine_statistic(execution_date: datetime, **context) -> None:
+    date_start = (execution_date - timedelta(days=15)).strftime('%Y-%m-%d')
+    date_end = (execution_date - timedelta(days=1)).strftime('%Y-%m-%d')
+    start_date = context["params"]["start_date"] if context["params"]["start_date"] else date_start
+    end_date = context["params"]["end_date"] if context["params"]["end_date"] else date_end
+    start_date_unix = int(datetime.strptime(start_date, '%Y-%m-%d').timestamp())
+    end_date_unix = int(datetime.strptime(end_date, '%Y-%m-%d').timestamp())
+    
+    publisher_id = "202076"
+    consumer_key = decrypt_base64("MzhkODFhMzctMzZkYS00OGUzLTg0ZTAtMGM1Nzg0OGRmODcz")
+    consumer_secret = decrypt_base64("MDRlYjE2NTctMjU1OC00MDAyLTlkZGMtZjRlMTI4NGY2ZmNj")
+    
+    auth = generate_oauth(consumer_key, consumer_secret)
+    url = f"https://revenuedesk.fyber.com/iamp/services/performance/{publisher_id}/vamp/{start_date_unix}/{end_date_unix}?publisherId={publisher_id}"
+    provider = "Digital Turbine"
+    params = {
+        "publisher_id": publisher_id
+    }
+    
+    try:
+        logger.info('extracting from API..')
+        df = fetch_provider_statistics(url, provider, params=params, auth=auth)
+        logger.info(f"{len(df)} records retrieved")
+        
+        if df.empty:
+            logger.warning(f"No data received for {provider} between {start_date} and {end_date}")
+            return
+            
+        df['provider'] = provider
+        df['id'] = df.apply(lambda row: hashlib.md5(f"{row['date']}{str(row['appId'])}".encode()).hexdigest(), axis=1)
+        
+        MySQLConnector(
+            conn_id=D_CONN_ID,
+            database=D_DATABASE,
+            table="L_STG_DigitalTurbine_AdsStatistic",
             load_method=LOAD_METHOD,
             join_key=JOIN_KEY,
             data=df

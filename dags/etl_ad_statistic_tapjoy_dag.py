@@ -1,9 +1,7 @@
 from datetime import datetime, timedelta
 from airflow import DAG
-from airflow.models import Variable
 from airflow.operators.python import PythonOperator
-from scripts.etl.ad_statistic.ad_statistic_utils import etl_adjoe_statistic, etl_tapjoy_statistic
-import os
+from scripts.etl.ad_statistic.ad_statistic_utils import etl_tapjoy_statistic
 from airflow.operators.dummy import DummyOperator
 
 default_args = {

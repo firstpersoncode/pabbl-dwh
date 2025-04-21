@@ -41,6 +41,12 @@ def convert_columns_to_camel_case(df: pd.DataFrame) -> pd.DataFrame:
     df = df.rename(columns={col: to_camel_case(col) for col in df.columns})
     return df
 
+def safe_float(value):
+    try:
+        return float(value)
+    except (ValueError, TypeError):
+        return None
+
 def create_session_with_retry():
     session = requests.Session()
     retries = Retry(
@@ -113,10 +119,17 @@ def process_adjoe_data(data):
     return results
 
 def process_adgem_data(data):
-    results = convert_columns_to_camel_case(data)
+    data = normalize_api_response_adgem(data)
+    results = convert_columns_to_camel_case(pd.DataFrame(data))
     
     # Convert the date column to datetime format
     results['date'] = pd.to_datetime(results['date'], format='%m/%d/%y').dt.strftime('%Y-%m-%d')
+    
+    # Convert numeric columns to appropriate types
+    results['ctr'] = results['ctr'].apply(safe_float)
+    results['cver'] = results['cver'].apply(safe_float)
+    results['ecpm'] = results['ecpm'].apply(safe_float)
+    
     return results
 
 def convert_and_cast_provider_stats(data) -> pd.DataFrame:
@@ -321,6 +334,12 @@ def etl_tapjoy_statistic(app_id: str, execution_date: datetime, **context) -> No
         logger.error(f"Error processing data: {str(e)}")
         raise
     
+def normalize_api_response_adgem(response: dict) -> list:
+    if all(str(k).isdigit() for k in response.keys()):
+        return list(response.values())
+    
+    return [response]
+    
 def etl_adgem_statistic(execution_date: datetime, **context) -> None:
     date_str = (execution_date - timedelta(days=1)).strftime('%Y-%m-%d')
     start_date = context["params"]["start_date"] if context["params"]["start_date"] else date_str
@@ -345,7 +364,7 @@ def etl_adgem_statistic(execution_date: datetime, **context) -> None:
             return
             
         df['provider'] = provider
-        df['id'] = df.apply(lambda row: hashlib.md5(f"{row['date']}{str(row['app_id'])}".encode()).hexdigest(), axis=1)
+        df['id'] = df.apply(lambda row: hashlib.md5(f"{row['date']}{str(row['appId'])}".encode()).hexdigest(), axis=1)
         
         MySQLConnector(
             conn_id=D_CONN_ID,

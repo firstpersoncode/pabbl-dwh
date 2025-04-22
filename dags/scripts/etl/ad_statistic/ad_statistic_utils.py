@@ -175,15 +175,15 @@ def fetch_provider_statistics(url: str, provider: str, method: str = "GET", para
         response.raise_for_status()
         data = response.json()
 
-        if provider == 'Tapjoy':
+        if provider == "Tapjoy":
             return process_tapjoy_data(data)
-        elif provider == 'Adjoe':
+        elif provider == "Adjoe":
             return process_adjoe_data(data)
-        elif provider == 'Adgem':
+        elif provider == "Adgem":
             return process_adgem_data(data)
-        elif provider == 'Digital Turbine':
+        elif provider == "Digital Turbine Exchange":
             return process_digital_turbine_data(data)
-        elif provider == 'Digital Turbine Offerwal':
+        elif provider == "Digital Turbine Offerwall":
             return process_digital_turbine_offerwall_data(data)
         else:
             return {"error": "Unsupported provider"}

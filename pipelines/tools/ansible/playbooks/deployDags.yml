@@ -48,6 +48,7 @@
                                   - pandas==2.0.3
                                   - numpy==1.24.4
                                   - pyarrow==17.0.0
+                                  - requests-oauthlib==2.0.0
 
   # Update Plugins
     - name:                         Deploy Plugins

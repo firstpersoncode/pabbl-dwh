@@ -224,7 +224,7 @@ def fetch_provider_statistics(url: str, provider: str, method: str = "GET", para
         raise
 
 def etl_adjoe_statistic(execution_date: datetime, **context) -> None:
-    date_str = (execution_date - timedelta(days=1)).strftime('%Y-%m-%d')
+    date_str = (execution_date - timedelta(days=7)).strftime('%Y-%m-%d')
     start_date = context["params"]["start_date"] if context["params"]["start_date"] else date_str
     end_date = context["params"]["end_date"] if context["params"]["end_date"] else date_str
 
@@ -283,7 +283,7 @@ def get_tapjoy_access_token() -> str:
         raise
     
 def etl_tapjoy_statistic(app_id: str, execution_date: datetime, **context) -> None:
-    date_str = (execution_date - timedelta(days=1)).strftime('%Y-%m-%d')
+    date_str = (execution_date - timedelta(days=7)).strftime('%Y-%m-%d')
     start_date = context["params"]["start_date"] if context["params"]["start_date"] else date_str
     end_date = context["params"]["end_date"] if context["params"]["end_date"] else execution_date.strftime('%Y-%m-%d')
     
@@ -382,7 +382,7 @@ def normalize_api_response_adgem(response):
         raise ValueError("Unexpected response format")
     
 def etl_adgem_statistic(execution_date: datetime, **context) -> None:
-    date_str = (execution_date - timedelta(days=1)).strftime('%Y-%m-%d')
+    date_str = (execution_date - timedelta(days=7)).strftime('%Y-%m-%d')
     start_date = context["params"]["start_date"] if context["params"]["start_date"] else date_str
     end_date = context["params"]["end_date"] if context["params"]["end_date"] else date_str
 

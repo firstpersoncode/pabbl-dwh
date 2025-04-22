@@ -441,81 +441,99 @@ def etl_dt_data_exchange_statistic(execution_date: datetime, **context) -> None:
         raise
 
 def get_dt_access_token() -> str:
-    logger.info("Fetching Tapjoy access token..")
     url = "https://reporting.fyber.com/auth/v1/token"
-    payload = {
+    payload = json.dumps({
         "grant_type": "client_credentials",
         "client_id": decrypt_base64("M2M5ZDA0ODlhNWJhMTYzNGE1ZDczNTU3YjQ4NWJhNGM="),
         "client_secret": decrypt_base64("MEZKTkpITjhaU2lRLTNHNnpQNm1pMFEwNExZR0pta2NSUEhRNm5zZjRBRkVWQXh4dnlWd0J6cHFXaDNhOFdQbjZLX3NveUczY1lVdWU5SE0tTVlhVnFOaFdfSUl2SGp6ekxiNTFhWnJpMF90bG93LXJLX3pvQkRzY1IyRHN3eVhqQ3Rtb1MwTGNhbDM2WFprSDZyRnJQRFQzYjZxTnNCX3BFZWhSaHRJY3F0S0VGYnJfLVFocDhQVHVmZTk5UjBWUEYwajJaTnZHTExybVltVlZoMkFLV21lbVRUX1pDUTVJc005YjdYdkxxRGdLaHhUbVZ5YWJScDVtLTVjRmM2am9NTWt6c0QtaVNqUEFfeEpGRVF1Z1lGanJRWjhrNlM1dzVtUFdHaUgwa3ROcEpUWVBqbjRGbEtFX0phNVdLN0NPVlJqZnhGdXZacHl4TzdwRHhXY1d3")
-    }
+    })
+    
     headers = {
-        'Content-Type': 'application/json'
+    'Content-Type': 'application/json'
     }
 
     try:
-        response = requests.post(url, headers=headers, data=payload)
+        response = requests.post(url, data=payload, headers=headers)
         response.raise_for_status()
         token_data = response.json()
         return token_data.get("accessToken", "")
     except requests.exceptions.RequestException as e:
-        logger.error(f"Error fetching Tapjoy access token: {str(e)}")
         raise
+
+def get_date_ranges(start_date, end_date, chunk_size=20):
+    start_date = datetime.strptime(start_date, "%Y-%m-%d").date()
+    end_date = datetime.strptime(end_date, "%Y-%m-%d").date()
+    
+    ranges = []
+    current_start = start_date
+
+    while current_start <= end_date:
+        current_end = min(current_start + timedelta(days=chunk_size - 1), end_date)
+        ranges.append((current_start, current_end))
+        current_start = current_end + timedelta(days=1)
+
+    return ranges
 
 def etl_dt_offerwal_statistic(execution_date: datetime, **context) -> None:
     date_start = (execution_date - timedelta(days=15)).strftime('%Y-%m-%d')
     date_end = (execution_date - timedelta(days=1)).strftime('%Y-%m-%d')
     start_date = context["params"]["start_date"] if context["params"]["start_date"] else date_start
     end_date = context["params"]["end_date"] if context["params"]["end_date"] else date_end
-    
+
     provider = "Digital Turbine Offerwall"
     url = "https://reporting.fyber.com/api/v1/report/offerwall?format=csv"
-    params = {
-        "source": "performance",
-        "dateRange": {
-            "start": start_date,
-            "end": end_date
-        },
-        "metrics": [
-            "Publisher Revenue",
-            "OFW Unique Users",
-            "OFW Container Impressions",
-            "Offer Conversions",
-            "Offer Impressions",
-            "Offer Clicks",
-            "Offer Info Click"
-        ],
-        "splits": [
-            "Date",
-            "App Store Name",
-            "Placement Identifier"
-        ],
-        "filters": []
-    }
-    headers = {
-        "Authorization": "Bearer " + get_dt_access_token()
-    }
-    
-    try:
-        logger.info('extracting from API..')
-        df = fetch_provider_statistics(url, provider, params=params, headers=headers)
-        logger.info(f"{len(df)} records retrieved")
-        
-        if df.empty:
-            logger.warning(f"No data received for {provider} between {start_date} and {end_date}")
-            return
-            
-        df['provider'] = provider
-        df['id'] = df.apply(lambda row: hashlib.md5(f"{row['date']}{str(row['appStoreName'])}".encode()).hexdigest(), axis=1)
-        
-        MySQLConnector(
-            conn_id=D_CONN_ID,
-            database=D_DATABASE,
-            table="L_STG_DigitalTurbine_Offerwall_AdsStatistic",
-            load_method=LOAD_METHOD,
-            join_key=JOIN_KEY,
-            data=df
-        ).load()
-        
-    except Exception as e:
-        logger.error(f"Error processing data: {str(e)}")
-        raise
+    date_ranges = get_date_ranges(start_date, end_date)
+
+    for chunk_start, chunk_end in date_ranges:
+        params = json.dumps({
+            "source": "performance",
+            "dateRange": {
+                "start": chunk_start.strftime('%Y-%m-%d'),
+                "end": chunk_end.strftime('%Y-%m-%d')
+            },
+            "metrics": [
+                "Publisher Revenue",
+                "OFW Unique Users",
+                "OFW Container Impressions",
+                "Offer Conversions",
+                "Offer Impressions",
+                "Offer Clicks",
+                "Offer Info Click"
+            ],
+            "splits": [
+                "Date",
+                "App Store Name",
+                "Placement Identifier"
+            ],
+            "filters": []
+        })
+
+        headers = {
+            "Authorization": "Bearer " + get_dt_access_token(),
+            'Content-Type': 'application/json'
+        }
+
+        try:
+            logger.info(f"Extracting from API for range {chunk_start} to {chunk_end}...")
+            df = fetch_provider_statistics(url, provider, method="POST", params=params, headers=headers)
+            logger.info(f"{len(df)} records retrieved for {chunk_start} to {chunk_end}")
+
+            if df.empty:
+                logger.warning(f"No data received for {provider} between {chunk_start} and {chunk_end}")
+                continue
+
+            df['provider'] = provider
+            df['id'] = df.apply(lambda row: hashlib.md5(f"{row['date']}{str(row['appStoreName'])}".encode()).hexdigest(), axis=1)
+
+            MySQLConnector(
+                conn_id=D_CONN_ID,
+                database=D_DATABASE,
+                table="L_STG_DigTur_OW_Stats",
+                load_method=LOAD_METHOD,
+                join_key=JOIN_KEY,
+                data=df
+            ).load()
+
+        except Exception as e:
+            logger.error(f"Error processing data for range {chunk_start} to {chunk_end}: {str(e)}")
+            raise

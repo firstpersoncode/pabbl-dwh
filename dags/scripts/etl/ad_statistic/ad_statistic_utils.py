@@ -194,7 +194,6 @@ def convert_and_cast_provider_stats(data) -> pd.DataFrame:
 def fetch_provider_statistics(url: str, provider: str, method: str = "GET", params: dict = {}, headers: dict = {}, auth = None) -> List[Dict[str, Any]]:
     print("url: ", url)
     print("params: ", params)
-    print("headers: ", headers)
     session = create_session_with_retry()
     try:
         if method == "POST":

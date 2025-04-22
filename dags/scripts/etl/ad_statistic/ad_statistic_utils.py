@@ -148,6 +148,7 @@ def process_digital_turbine_offerwall_data(data):
         raise ValueError("No URL found in the response data.")
     
     # Fetch the CSV data
+    logger.info('fetching CSV..')
     response = requests.get(csv_url)
     response.raise_for_status()
     
@@ -162,8 +163,8 @@ def process_digital_turbine_offerwall_data(data):
 
 @retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=4, max=10))
 def fetch_provider_statistics(url: str, provider: str, method: str = "GET", params: dict = {}, headers: dict = {}, auth = None) -> List[Dict[str, Any]]:
-    print("url: ", url)
-    print("params: ", params)
+    logger.info("url: ", url)
+    logger.info("params: ", params)
     session = create_session_with_retry()
     try:
         if method == "POST":

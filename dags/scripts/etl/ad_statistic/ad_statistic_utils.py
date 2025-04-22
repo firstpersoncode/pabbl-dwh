@@ -221,7 +221,7 @@ def etl_adjoe_statistic(execution_date: datetime, **context) -> None:
         MySQLConnector(
             conn_id=D_CONN_ID,
             database=D_DATABASE,
-            table="L_STG_Adjoe_Stats",
+            table="L_STG_Adjoe_AdStats",
             load_method=LOAD_METHOD,
             join_key=JOIN_KEY,
             data=df
@@ -326,7 +326,7 @@ def etl_tapjoy_statistic(app_id: str, execution_date: datetime, **context) -> No
         MySQLConnector(
             conn_id=D_CONN_ID,
             database=D_DATABASE,
-            table="L_STG_Tapjoy_Stats",
+            table="L_STG_Tapjoy_AdStats",
             load_method=LOAD_METHOD,
             join_key=JOIN_KEY,
             data=df
@@ -377,7 +377,7 @@ def etl_adgem_statistic(execution_date: datetime, **context) -> None:
         MySQLConnector(
             conn_id=D_CONN_ID,
             database=D_DATABASE,
-            table="L_STG_Adgem_Stats",
+            table="L_STG_Adgem_AdStats",
             load_method=LOAD_METHOD,
             join_key=JOIN_KEY,
             data=df
@@ -396,7 +396,7 @@ def generate_dt_oauth(consumer_key, consumer_secret):
         signature_type='query'
     )
 
-def etl_dt_data_exchange_statistic(execution_date: datetime, **context) -> None:
+def etl_dt_exchange_statistic(execution_date: datetime, **context) -> None:
     date_start = (execution_date - timedelta(days=15)).strftime('%Y-%m-%d')
     date_end = (execution_date - timedelta(days=1)).strftime('%Y-%m-%d')
     start_date = context["params"]["start_date"] if context["params"]["start_date"] else date_start
@@ -430,7 +430,7 @@ def etl_dt_data_exchange_statistic(execution_date: datetime, **context) -> None:
         MySQLConnector(
             conn_id=D_CONN_ID,
             database=D_DATABASE,
-            table="L_STG_DigTur_EX_Stats",
+            table="L_STG_DigTur_EX_AdStats",
             load_method=LOAD_METHOD,
             join_key=JOIN_KEY,
             data=df
@@ -528,7 +528,7 @@ def etl_dt_offerwal_statistic(execution_date: datetime, **context) -> None:
             MySQLConnector(
                 conn_id=D_CONN_ID,
                 database=D_DATABASE,
-                table="L_STG_DigTur_OW_Stats",
+                table="L_STG_DigTur_OW_AdStats",
                 load_method=LOAD_METHOD,
                 join_key=JOIN_KEY,
                 data=df

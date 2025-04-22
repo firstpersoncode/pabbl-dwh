@@ -10,6 +10,7 @@ from ..connector.mysql_connector import MySQLConnector
 import base64
 import hashlib
 import re
+from io import StringIO
 
 logger = logging.getLogger(__name__)
 
@@ -137,30 +138,24 @@ def process_digital_turbine_data(data):
     results['revenue'] = results['revenue'].apply(safe_float)
     return results
 
-def convert_and_cast_provider_stats(data) -> pd.DataFrame:
-    df = pd.DataFrame(data)
-
-    dtype_map = {
-        "date": "string",
-        "impressions": "Int64",
-        "clicks": "Int64",
-        "conversions": "float64",
-        "earnings": "float64",
-        "currency": "string",
-        "sdkBootups": "Int64",
-        "uniqueViewers": "Int64",
-        "uniqueConversions": "Int64",
-        "eCpm": "float64",
-        "platform": "string",
-        "coinSum": "Int64",
-        "appName": "string",
-        "storeId": "string",
-        "placement": "string",
-    }
-
-    applicable_dtypes = {col: dtype for col, dtype in dtype_map.items() if col in df.columns}
-
-    return df.astype(applicable_dtypes)
+def process_digital_turbine_offerwall_data(data):
+    csv_url = data.get("url")
+    
+    if not csv_url:
+        raise ValueError("No URL found in the response data.")
+    
+    # Fetch the CSV data
+    response = requests.get(csv_url)
+    response.raise_for_status()
+    
+    # Read the CSV data into a DataFrame
+    csv_data = StringIO(response.text)
+    results = pd.read_csv(csv_data)
+    
+    results["OFW Container Impressions"] = results["OFW Container Impressions"].apply(safe_float)
+    
+    results = convert_columns_to_camel_case(results)
+    return results
 
 @retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=4, max=10))
 def fetch_provider_statistics(url: str, provider: str, method: str = "GET", params: dict = {}, headers: dict = {}, auth = None) -> List[Dict[str, Any]]:
@@ -184,6 +179,8 @@ def fetch_provider_statistics(url: str, provider: str, method: str = "GET", para
             return process_adgem_data(data)
         elif provider == 'Digital Turbine':
             return process_digital_turbine_data(data)
+        elif provider == 'Digital Turbine Offerwal':
+            return process_digital_turbine_offerwall_data(data)
         else:
             return {"error": "Unsupported provider"}
                     
@@ -386,7 +383,7 @@ def etl_adgem_statistic(execution_date: datetime, **context) -> None:
         logger.error(f"Error processing data: {str(e)}")
         raise
 
-def generate_oauth(consumer_key, consumer_secret):
+def generate_dt_oauth(consumer_key, consumer_secret):
     from requests_oauthlib import OAuth1
     return OAuth1(
         client_key=consumer_key,
@@ -394,8 +391,8 @@ def generate_oauth(consumer_key, consumer_secret):
         signature_method='HMAC-SHA1',
         signature_type='query'
     )
-    
-def etl_digital_turbine_statistic(execution_date: datetime, **context) -> None:
+
+def etl_dt_data_exchange_statistic(execution_date: datetime, **context) -> None:
     date_start = (execution_date - timedelta(days=15)).strftime('%Y-%m-%d')
     date_end = (execution_date - timedelta(days=1)).strftime('%Y-%m-%d')
     start_date = context["params"]["start_date"] if context["params"]["start_date"] else date_start
@@ -407,7 +404,7 @@ def etl_digital_turbine_statistic(execution_date: datetime, **context) -> None:
     consumer_key = decrypt_base64("MzhkODFhMzctMzZkYS00OGUzLTg0ZTAtMGM1Nzg0OGRmODcz")
     consumer_secret = decrypt_base64("MDRlYjE2NTctMjU1OC00MDAyLTlkZGMtZjRlMTI4NGY2ZmNj")
     
-    auth = generate_oauth(consumer_key, consumer_secret)
+    auth = generate_dt_oauth(consumer_key, consumer_secret)
     url = f"https://revenuedesk.fyber.com/iamp/services/performance/{publisher_id}/vamp/{start_date_unix}/{end_date_unix}?publisherId={publisher_id}"
     provider = "Digital Turbine"
     params = {
@@ -430,6 +427,86 @@ def etl_digital_turbine_statistic(execution_date: datetime, **context) -> None:
             conn_id=D_CONN_ID,
             database=D_DATABASE,
             table="L_STG_DigitalTurbine_AdsStatistic",
+            load_method=LOAD_METHOD,
+            join_key=JOIN_KEY,
+            data=df
+        ).load()
+        
+    except Exception as e:
+        logger.error(f"Error processing data: {str(e)}")
+        raise
+
+def get_dt_access_token() -> str:
+    logger.info("Fetching Tapjoy access token..")
+    url = "https://reporting.fyber.com/auth/v1/token"
+    payload = {
+        "grant_type": "client_credentials",
+        "client_id": decrypt_base64("M2M5ZDA0ODlhNWJhMTYzNGE1ZDczNTU3YjQ4NWJhNGM="),
+        "client_secret": decrypt_base64("MEZKTkpITjhaU2lRLTNHNnpQNm1pMFEwNExZR0pta2NSUEhRNm5zZjRBRkVWQXh4dnlWd0J6cHFXaDNhOFdQbjZLX3NveUczY1lVdWU5SE0tTVlhVnFOaFdfSUl2SGp6ekxiNTFhWnJpMF90bG93LXJLX3pvQkRzY1IyRHN3eVhqQ3Rtb1MwTGNhbDM2WFprSDZyRnJQRFQzYjZxTnNCX3BFZWhSaHRJY3F0S0VGYnJfLVFocDhQVHVmZTk5UjBWUEYwajJaTnZHTExybVltVlZoMkFLV21lbVRUX1pDUTVJc005YjdYdkxxRGdLaHhUbVZ5YWJScDVtLTVjRmM2am9NTWt6c0QtaVNqUEFfeEpGRVF1Z1lGanJRWjhrNlM1dzVtUFdHaUgwa3ROcEpUWVBqbjRGbEtFX0phNVdLN0NPVlJqZnhGdXZacHl4TzdwRHhXY1d3")
+    }
+    headers = {
+        'Content-Type': 'application/json'
+    }
+
+    try:
+        response = requests.post(url, headers=headers, data=payload)
+        response.raise_for_status()
+        token_data = response.json()
+        return token_data.get("accessToken", "")
+    except requests.exceptions.RequestException as e:
+        logger.error(f"Error fetching Tapjoy access token: {str(e)}")
+        raise
+
+def etl_dt_offerwal_statistic(execution_date: datetime, **context) -> None:
+    date_start = (execution_date - timedelta(days=15)).strftime('%Y-%m-%d')
+    date_end = (execution_date - timedelta(days=1)).strftime('%Y-%m-%d')
+    start_date = context["params"]["start_date"] if context["params"]["start_date"] else date_start
+    end_date = context["params"]["end_date"] if context["params"]["end_date"] else date_end
+    
+    provider = "Digital Turbine Offerwall"
+    url = "https://reporting.fyber.com/api/v1/report/offerwall?format=csv"
+    params = {
+        "source": "performance",
+        "dateRange": {
+            "start": start_date,
+            "end": end_date
+        },
+        "metrics": [
+            "Publisher Revenue",
+            "OFW Unique Users",
+            "OFW Container Impressions",
+            "Offer Conversions",
+            "Offer Impressions",
+            "Offer Clicks",
+            "Offer Info Click"
+        ],
+        "splits": [
+            "Date",
+            "App Store Name",
+            "Placement Identifier"
+        ],
+        "filters": []
+    }
+    headers = {
+        "Authorization": "Bearer " + get_dt_access_token()
+    }
+    
+    try:
+        logger.info('extracting from API..')
+        df = fetch_provider_statistics(url, provider, params=params, headers=headers)
+        logger.info(f"{len(df)} records retrieved")
+        
+        if df.empty:
+            logger.warning(f"No data received for {provider} between {start_date} and {end_date}")
+            return
+            
+        df['provider'] = provider
+        df['id'] = df.apply(lambda row: hashlib.md5(f"{row['date']}{str(row['appStoreName'])}".encode()).hexdigest(), axis=1)
+        
+        MySQLConnector(
+            conn_id=D_CONN_ID,
+            database=D_DATABASE,
+            table="L_STG_DigitalTurbine_Offerwall_AdsStatistic",
             load_method=LOAD_METHOD,
             join_key=JOIN_KEY,
             data=df

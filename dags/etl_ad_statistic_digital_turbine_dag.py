@@ -1,7 +1,7 @@
 from datetime import datetime, timedelta
 from airflow import DAG
 from airflow.operators.python import PythonOperator
-from scripts.etl.ad_statistic.ad_statistic_utils import etl_digital_turbine_statistic
+from scripts.etl.ad_statistic.ad_statistic_utils import etl_dt_data_exchange_statistic, etl_dt_offerwal_statistic
 from airflow.operators.dummy import DummyOperator
 
 default_args = {
@@ -39,11 +39,18 @@ end = DummyOperator(
     dag=dag
 )
 
-extract_load_digital_turbine = PythonOperator(
-    task_id=f'extract_load_digital_turbine',
-    python_callable=etl_digital_turbine_statistic,
+extract_load_dt_data_exchange = PythonOperator(
+    task_id=f'extract_load_dt_data_exchange',
+    python_callable=etl_dt_data_exchange_statistic,
     provide_context=True,
     dag=dag
 )
 
-start >> extract_load_digital_turbine >> end
+extract_load_dt_offerwal = PythonOperator(
+    task_id=f'extract_load_dt_offerwal',
+    python_callable=etl_dt_offerwal_statistic,
+    provide_context=True,
+    dag=dag
+)
+
+start >> [extract_load_dt_data_exchange, extract_load_dt_offerwal] >> end

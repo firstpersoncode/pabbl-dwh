@@ -369,11 +369,17 @@ def etl_tapjoy_statistic(app_id: str, execution_date: datetime, **context) -> No
         logger.error(f"Error processing data: {str(e)}")
         raise
     
-def normalize_api_response_adgem(response: dict) -> list:
-    if all(str(k).isdigit() for k in response.keys()):
-        return list(response.values())
-    
-    return [response]
+def normalize_api_response_adgem(response):
+    if isinstance(response, dict):
+        # if response is dict with integer-like keys
+        if all(str(k).isdigit() for k in response.keys()):
+            return list(response.values())
+        return [response]
+    elif isinstance(response, list):
+        # if response is already a list of dicts (Response B)
+        return response
+    else:
+        raise ValueError("Unexpected response format")
     
 def etl_adgem_statistic(execution_date: datetime, **context) -> None:
     date_str = (execution_date - timedelta(days=1)).strftime('%Y-%m-%d')

@@ -190,7 +190,7 @@ def fetch_provider_statistics(url: str, provider: str, method: str = "GET", para
                     
     except requests.exceptions.RequestException as e:
         logger.error(f"Error fetching data: {str(e)}")
-        print("Retrying due to error:", str(e))
+        logger.info("Retrying due to error:", str(e))
         raise
 
 def etl_adjoe_statistic(execution_date: datetime, **context) -> None:
@@ -221,7 +221,7 @@ def etl_adjoe_statistic(execution_date: datetime, **context) -> None:
         MySQLConnector(
             conn_id=D_CONN_ID,
             database=D_DATABASE,
-            table="L_STG_Adjoe_AdsStatistic",
+            table="L_STG_Adjoe_Stats",
             load_method=LOAD_METHOD,
             join_key=JOIN_KEY,
             data=df
@@ -326,7 +326,7 @@ def etl_tapjoy_statistic(app_id: str, execution_date: datetime, **context) -> No
         MySQLConnector(
             conn_id=D_CONN_ID,
             database=D_DATABASE,
-            table="L_STG_Tapjoy_AdsStatistic",
+            table="L_STG_Tapjoy_Stats",
             load_method=LOAD_METHOD,
             join_key=JOIN_KEY,
             data=df
@@ -377,7 +377,7 @@ def etl_adgem_statistic(execution_date: datetime, **context) -> None:
         MySQLConnector(
             conn_id=D_CONN_ID,
             database=D_DATABASE,
-            table="L_STG_Adgem_AdsStatistic",
+            table="L_STG_Adgem_Stats",
             load_method=LOAD_METHOD,
             join_key=JOIN_KEY,
             data=df
@@ -410,7 +410,7 @@ def etl_dt_data_exchange_statistic(execution_date: datetime, **context) -> None:
     
     auth = generate_dt_oauth(consumer_key, consumer_secret)
     url = f"https://revenuedesk.fyber.com/iamp/services/performance/{publisher_id}/vamp/{start_date_unix}/{end_date_unix}?publisherId={publisher_id}"
-    provider = "Digital Turbine"
+    provider = "Digital Turbine Exchange"
     params = {
         "publisher_id": publisher_id
     }
@@ -430,7 +430,7 @@ def etl_dt_data_exchange_statistic(execution_date: datetime, **context) -> None:
         MySQLConnector(
             conn_id=D_CONN_ID,
             database=D_DATABASE,
-            table="L_STG_DigitalTurbine_AdsStatistic",
+            table="L_STG_DigTur_EX_Stats",
             load_method=LOAD_METHOD,
             join_key=JOIN_KEY,
             data=df

@@ -15,7 +15,6 @@ logger = logging.getLogger(__name__)
 
 D_CONN_ID = 'mysql_dwh'
 D_DATABASE = 'PabblDWH'
-D_TABLE = 'L_STG_TP_AdsStatistic'
 LOAD_METHOD = 'incremental'
 JOIN_KEY = "id"
 
@@ -28,14 +27,18 @@ def decrypt_base64(encoded_str: str) -> str:
         raise
     
 def convert_columns_to_camel_case(df: pd.DataFrame) -> pd.DataFrame:
-    
-    exceptions = {}
-
-    def to_camel_case(col):
-        key = col.lower()
-        if key in exceptions:
-            return exceptions[key]
-        parts = re.split(r'[_\s]+', col)
+    def to_camel_case(s: str) -> str:
+        # For snake_case
+        if "_" in s:
+            parts = s.split("_")
+            return parts[0].lower() + ''.join(word.capitalize() for word in parts[1:])
+        
+        # For PascalCase or mixed cases like 'SDKHash'
+        # Convert using regex to split on capital letters, then reassemble
+        parts = re.findall(r'[A-Z]?[a-z]+|[A-Z]+(?![a-z])', s)
+        if not parts:
+            return s.lower()
+        
         return parts[0].lower() + ''.join(word.capitalize() for word in parts[1:])
 
     df = df.rename(columns={col: to_camel_case(col) for col in df.columns})
@@ -57,70 +60,38 @@ def create_session_with_retry():
     session.mount('https://', HTTPAdapter(max_retries=retries))
     return session
 
-def create_provider_statistic_schema() -> dict:
-    return {
-        "date": None,
-        "impressions": None,
-        "clicks": None,
-        "conversions": None,
-        "earnings": None,
-        "currency": None,
-        "sdkBootups": None,
-        "uniqueViewers": None,
-        "uniqueConversions": None,
-        "eCpm": None,
-        "platform": None,
-        "coinSum": None,
-        "appName": None,
-        "storeId": None,
-        "placement": None,
-    }
+def process_adjoe_data(data):
+    results = pd.DataFrame(data)
+    
+    # Apply safe_float to numeric columns
+    results['Date'] = pd.to_datetime(results['Date'])
+    results['Revenue'] = results['Revenue'].apply(safe_float)
+    results['eCPM'] = results['eCPM'].apply(safe_float)
+    
+    results = convert_columns_to_camel_case(results)
+    return results
 
 def process_tapjoy_data(data):
     if 'errors' in data:
         raise Exception(f"Error in response: {data['errors']}")
-    
-    reports = data['data']['publisher']['placementNameAndAppId']['insights']['reports'][0]
-    timestamps = data['data']['publisher']['placementNameAndAppId']['insights']['timestamps']
-    
-    results = []
-    for i in range(len(timestamps)):
-        result = create_provider_statistic_schema()
-        result.update({
-            'date': timestamps[i][:10],
-            'impressions': reports['impressions'][i],
-            'clicks': reports['clicks'][i],
-            'conversions': reports['conversions'][i],
-            'earnings': reports['earnings'][i] / 1_000_000,
-            'currency': 'USD',
-            'uniqueViewers': reports['dailyUniqueViewers'][i],
-            'uniqueConversions': reports['dailyUniqueConversions'][i],
-        })
-        results.append(result)
-    return results
 
-def process_adjoe_data(data):
-    results = []
-    for row in data:
-        result = create_provider_statistic_schema()
-        result.update({
-            'date': row['Date'],
-            'impressions': row['OfferwallImpressions'],
-            'earnings': row['Revenue'],
-            'currency': row['Currency'],
-            'sdkBootups': row['SDKBootups'],
-            'platform': row['Platform'],
-            'eCpm': float(row['eCPM']) if row['eCPM'] is not None else None,
-            'coinSum': row['CoinSum'],
-            'appName': row['AppName'],
-            'storeId': row['StoreID']
-        })
-        results.append(result)
+    insights = data["data"]["publisher"]["placementNameAndAppId"]["insights"]
+    reports = insights["reports"][0]
+    timestamps = insights["timestamps"]
+
+    rows = []
+    for i, ts in enumerate(timestamps):
+        row = {"date": pd.to_datetime(ts)}
+        for metric, values in reports.items():
+            row[metric] = values[i]
+        rows.append(row)
+
+    results = pd.DataFrame(rows)
     return results
 
 def process_adgem_data(data):
     data = normalize_api_response_adgem(data)
-    results = convert_columns_to_camel_case(pd.DataFrame(data))
+    results = pd.DataFrame(data)
     
     # Convert the date column to datetime format
     results['date'] = pd.to_datetime(results['date'], format='%m/%d/%y').dt.strftime('%Y-%m-%d')
@@ -130,6 +101,7 @@ def process_adgem_data(data):
     results['cver'] = results['cver'].apply(safe_float)
     results['ecpm'] = results['ecpm'].apply(safe_float)
     
+    results = convert_columns_to_camel_case(results)
     return results
 
 def process_digital_turbine_data(data):
@@ -205,18 +177,16 @@ def fetch_provider_statistics(url: str, provider: str, method: str = "GET", para
         data = response.json()
 
         if provider == 'Tapjoy':
-            data = process_tapjoy_data(data)
+            return process_tapjoy_data(data)
         elif provider == 'Adjoe':
-            data = process_adjoe_data(data)
+            return process_adjoe_data(data)
         elif provider == 'Adgem':
             return process_adgem_data(data)
         elif provider == 'Digital Turbine':
             return process_digital_turbine_data(data)
         else:
             return {"error": "Unsupported provider"}
-        
-        return convert_and_cast_provider_stats(data)
-            
+                    
     except requests.exceptions.RequestException as e:
         logger.error(f"Error fetching data: {str(e)}")
         print("Retrying due to error:", str(e))
@@ -247,13 +217,10 @@ def etl_adjoe_statistic(execution_date: datetime, **context) -> None:
         df['provider'] = provider
         df['id'] = df.apply(lambda row: hashlib.md5(f"{row['date']}{row['provider']}".encode()).hexdigest(), axis=1)
         
-        if 'date' in df.columns:
-            df['date'] = pd.to_datetime(df['date'])
-        
         MySQLConnector(
             conn_id=D_CONN_ID,
             database=D_DATABASE,
-            table=D_TABLE,
+            table="L_STG_Adjoe_AdsStatistic",
             load_method=LOAD_METHOD,
             join_key=JOIN_KEY,
             data=df
@@ -280,13 +247,9 @@ def get_tapjoy_access_token() -> str:
     except requests.exceptions.RequestException as e:
         logger.error(f"Error fetching Tapjoy access token: {str(e)}")
         raise
-    
-def etl_tapjoy_statistic(app_id: str, execution_date: datetime, **context) -> None:
-    date_str = (execution_date - timedelta(days=1)).strftime('%Y-%m-%d')
-    start_date = context["params"]["start_date"] if context["params"]["start_date"] else date_str
-    end_date = context["params"]["end_date"] if context["params"]["end_date"] else execution_date.strftime('%Y-%m-%d')
-    
-    app_config = {
+
+def get_tapjoy_app_config() -> dict:
+    return {
         "roli": {
             "app_id": "1b61c072-396a-495e-bed4-556c58f8fa33",
             "placement_name": "Offerwall"
@@ -300,6 +263,13 @@ def etl_tapjoy_statistic(app_id: str, execution_date: datetime, **context) -> No
             "placement_name": "tapjoy_offerwall_9"
         }
     }
+    
+def etl_tapjoy_statistic(app_id: str, execution_date: datetime, **context) -> None:
+    date_str = (execution_date - timedelta(days=1)).strftime('%Y-%m-%d')
+    start_date = context["params"]["start_date"] if context["params"]["start_date"] else date_str
+    end_date = context["params"]["end_date"] if context["params"]["end_date"] else execution_date.strftime('%Y-%m-%d')
+    
+    app_config = get_tapjoy_app_config()
     
     placement_name = app_config[app_id]['placement_name']
     apps_id = app_config[app_id]['app_id']
@@ -352,13 +322,10 @@ def etl_tapjoy_statistic(app_id: str, execution_date: datetime, **context) -> No
         df['appName'] = app_id
         df['id'] = df.apply(lambda row: hashlib.md5(f"{row['date']}{row['provider']}{row['appName']}".encode()).hexdigest(), axis=1)
         
-        if 'date' in df.columns:
-            df['date'] = pd.to_datetime(df['date'])
-        
         MySQLConnector(
             conn_id=D_CONN_ID,
             database=D_DATABASE,
-            table=D_TABLE,
+            table="L_STG_Tapjoy_AdsStatistic",
             load_method=LOAD_METHOD,
             join_key=JOIN_KEY,
             data=df

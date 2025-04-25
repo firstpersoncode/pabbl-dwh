@@ -15,7 +15,7 @@ default_args = {
     "email": ["f.nancy@pabbl.com"]
 }
 
-dag_name = 'etl_ad_statistic_controller_dag'
+dag_name = 'etl_ad_statistic_controller'
 
 airflow_home = Variable.get("airflow_home")
 query_path = 'scripts/dwh/sql'
@@ -29,9 +29,8 @@ dag = DAG(
     start_date=datetime(2025, 3, 1),
     catchup=False,
     tags=['source:api', 'destination:mysql', 'etl', 'controller'],
-    concurrency=2,
-    max_active_runs=1,
-    params={"start_date": None, "end_date": None}
+    concurrency=1,
+    max_active_runs=1
 )
 
 start = DummyOperator(
@@ -47,31 +46,52 @@ end = DummyOperator(
 extract_load_adgem = TriggerDagRunOperator(
     task_id='trigger_etl_ad_statistic_adgem',
     trigger_dag_id='etl_ad_statistic_adgem',
+    wait_for_completion=True,
+    conf={
+        "start_date": "{{ macros.ds_add(ds, -14) }}",
+        "end_date": "{{ ds }}"
+    },
     dag=dag
 )
 
 extract_load_adjoe = TriggerDagRunOperator(
     task_id='trigger_etl_ad_statistic_adjoe',
     trigger_dag_id='etl_ad_statistic_adjoe',
+    wait_for_completion=True,
+    conf={
+        "start_date": "{{ macros.ds_add(ds, -14) }}",
+        "end_date": "{{ ds }}"
+    },
     dag=dag
 )
 
 extract_load_digital_turbine = TriggerDagRunOperator(
     task_id='trigger_etl_ad_statistic_digital_turbine',
     trigger_dag_id='etl_ad_statistic_digital_turbine',
+    wait_for_completion=True,
+    conf={
+        "start_date": "{{ macros.ds_add(ds, -14) }}",
+        "end_date": "{{ ds }}"
+    },
     dag=dag
 )
 
 extract_load_tapjoy = TriggerDagRunOperator(
-    task_id='trigger_etl_ad_statistic_adgem',
-    trigger_dag_id='etl_ad_statistic_adgem',
+    task_id='trigger_etl_ad_statistic_tapjoy',
+    trigger_dag_id='etl_ad_statistic_tapjoy',
+    wait_for_completion=True,
+    conf={
+        "start_date": "{{ macros.ds_add(ds, -14) }}",
+        "end_date": "{{ ds }}"
+    },
     dag=dag
 )
 
 create_fact_L_FACT_AdNetwork_Performance = MySqlOperator(
     task_id="create_fact_L_FACT_AdNetwork_Performance",
     mysql_conn_id=mysql_dwh_conn_id,
-    sql=f'{query_path}/fact/L_FACT_AdNetwork_Performance.sql'
+    sql=f'{query_path}/fact/L_FACT_AdNetwork_Performance.sql',
+    dag=dag
 )
 
 

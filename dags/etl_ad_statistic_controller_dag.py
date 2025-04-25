@@ -15,7 +15,7 @@ default_args = {
     "email": ["f.nancy@pabbl.com"]
 }
 
-dag_name = 'etl_ad_statistic_controller_dag'
+dag_name = 'etl_ad_statistic_controller'
 
 airflow_home = Variable.get("airflow_home")
 query_path = 'scripts/dwh/sql'

@@ -48,6 +48,10 @@ extract_load_adgem = TriggerDagRunOperator(
     task_id='trigger_etl_ad_statistic_adgem',
     trigger_dag_id='etl_ad_statistic_adgem',
     wait_for_completion=True,
+    params={
+        "start_date": "{{ macros.ds_add(ds, -14) }}",
+        "end_date": "{{ ds }}"
+    },
     dag=dag
 )
 
@@ -55,6 +59,10 @@ extract_load_adjoe = TriggerDagRunOperator(
     task_id='trigger_etl_ad_statistic_adjoe',
     trigger_dag_id='etl_ad_statistic_adjoe',
     wait_for_completion=True,
+    params={
+        "start_date": "{{ macros.ds_add(ds, -14) }}",
+        "end_date": "{{ ds }}"
+    },
     dag=dag
 )
 
@@ -62,6 +70,10 @@ extract_load_digital_turbine = TriggerDagRunOperator(
     task_id='trigger_etl_ad_statistic_digital_turbine',
     trigger_dag_id='etl_ad_statistic_digital_turbine',
     wait_for_completion=True,
+    params={
+        "start_date": "{{ macros.ds_add(ds, -14) }}",
+        "end_date": "{{ ds }}"
+    },
     dag=dag
 )
 
@@ -69,6 +81,10 @@ extract_load_tapjoy = TriggerDagRunOperator(
     task_id='trigger_etl_ad_statistic_tapjoy',
     trigger_dag_id='etl_ad_statistic_tapjoy',
     wait_for_completion=True,
+    params={
+        "start_date": "{{ macros.ds_add(ds, -14) }}",
+        "end_date": "{{ ds }}"
+    },
     dag=dag
 )
 

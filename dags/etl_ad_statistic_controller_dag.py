@@ -63,8 +63,8 @@ extract_load_digital_turbine = TriggerDagRunOperator(
 )
 
 extract_load_tapjoy = TriggerDagRunOperator(
-    task_id='trigger_etl_ad_statistic_adgem',
-    trigger_dag_id='etl_ad_statistic_adgem',
+    task_id='trigger_etl_ad_statistic_tapjoy',
+    trigger_dag_id='etl_ad_statistic_tapjoy',
     dag=dag
 )
 

@@ -1,0 +1,78 @@
+from datetime import datetime, timedelta
+from airflow import DAG
+from airflow.operators.dummy import DummyOperator
+from airflow.operators.trigger_dagrun import TriggerDagRunOperator
+from airflow.providers.mysql.operators.mysql import MySqlOperator
+from airflow.models import Variable
+
+default_args = {
+    'owner': 'frendy',
+    'depends_on_past': False,
+    'email_on_failure': False,
+    'email_on_retry': False,
+    'retries': 3,
+    'retry_delay': timedelta(minutes=1),
+    "email": ["f.nancy@pabbl.com"]
+}
+
+dag_name = 'etl_ad_statistic_controller_dag'
+
+airflow_home = Variable.get("airflow_home")
+query_path = 'scripts/dwh/sql'
+mysql_dwh_conn_id = 'mysql_dwh'
+
+dag = DAG(
+    dag_name,
+    default_args=default_args,
+    description='Extract ads statistics and load to MySQL',
+    schedule_interval='0 10 * * *',
+    start_date=datetime(2025, 3, 1),
+    catchup=False,
+    tags=['source:api', 'destination:mysql', 'etl', 'controller'],
+    concurrency=2,
+    max_active_runs=1,
+    params={"start_date": None, "end_date": None}
+)
+
+start = DummyOperator(
+    task_id='start',
+    dag=dag
+)
+
+end = DummyOperator(
+    task_id='end',
+    dag=dag
+)
+
+extract_load_adgem = TriggerDagRunOperator(
+    task_id='trigger_etl_ad_statistic_adgem',
+    trigger_dag_id='etl_ad_statistic_adgem',
+    dag=dag
+)
+
+extract_load_adjoe = TriggerDagRunOperator(
+    task_id='trigger_etl_ad_statistic_adjoe',
+    trigger_dag_id='etl_ad_statistic_adjoe',
+    dag=dag
+)
+
+extract_load_digital_turbine = TriggerDagRunOperator(
+    task_id='trigger_etl_ad_statistic_digital_turbine',
+    trigger_dag_id='etl_ad_statistic_digital_turbine',
+    dag=dag
+)
+
+extract_load_tapjoy = TriggerDagRunOperator(
+    task_id='trigger_etl_ad_statistic_adgem',
+    trigger_dag_id='etl_ad_statistic_adgem',
+    dag=dag
+)
+
+create_fact_L_FACT_AdNetwork_Performance = MySqlOperator(
+    task_id="create_fact_L_FACT_AdNetwork_Performance",
+    mysql_conn_id=mysql_dwh_conn_id,
+    sql=f'{query_path}/fact/L_FACT_AdNetwork_Performance.sql'
+)
+
+
+start >> [extract_load_adgem, extract_load_adjoe, extract_load_digital_turbine, extract_load_tapjoy] >> create_fact_L_FACT_AdNetwork_Performance >>  end

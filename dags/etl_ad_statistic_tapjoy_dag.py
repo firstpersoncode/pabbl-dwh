@@ -20,7 +20,7 @@ dag = DAG(
     dag_name,
     default_args=default_args,
     description='Extract ads statistics and load to MySQL',
-    schedule_interval='0 10 * * *',
+    schedule_interval=None,
     start_date=datetime(2025, 3, 1),
     catchup=False,
     tags=['source:api', 'destination:mysql', 'etl'],

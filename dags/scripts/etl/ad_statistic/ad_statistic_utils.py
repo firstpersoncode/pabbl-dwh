@@ -148,7 +148,7 @@ def process_digital_turbine_offerwall_data(data):
         raise ValueError("No URL found in the response data.")
     
     # Fetch the CSV data
-    logger.info('fetching CSV..')
+    print('fetching CSV..')
     response = requests.get(csv_url)
     response.raise_for_status()
     
@@ -163,8 +163,8 @@ def process_digital_turbine_offerwall_data(data):
 
 @retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=4, max=10))
 def fetch_provider_statistics(url: str, provider: str, method: str = "GET", params: dict = {}, headers: dict = {}, auth = None) -> List[Dict[str, Any]]:
-    logger.info("url: ", url)
-    logger.info("params: ", params)
+    print("url: ", url)
+    print("params: ", params)
     session = create_session_with_retry()
     try:
         if method == "POST":
@@ -190,7 +190,7 @@ def fetch_provider_statistics(url: str, provider: str, method: str = "GET", para
                     
     except requests.exceptions.RequestException as e:
         logger.error(f"Error fetching data: {str(e)}")
-        logger.info("Retrying due to error:", str(e))
+        print("Retrying due to error:", str(e))
         raise
 
 def etl_adjoe_statistic(execution_date: datetime, **context) -> None:
@@ -207,9 +207,9 @@ def etl_adjoe_statistic(execution_date: datetime, **context) -> None:
     provider = "Adjoe"
     
     try:
-        logger.info('extracting from API..')
+        print('extracting from API..')
         df = fetch_provider_statistics(url, provider, params=params)
-        logger.info(f"{len(df)} records retrieved")
+        print(f"{len(df)} records retrieved")
         
         if df.empty:
             logger.warning(f"No data received for {provider} on {date_str}")
@@ -232,7 +232,7 @@ def etl_adjoe_statistic(execution_date: datetime, **context) -> None:
         raise
 
 def get_tapjoy_access_token() -> str:
-    logger.info("Fetching Tapjoy access token..")
+    print("Fetching Tapjoy access token..")
     url = "https://api.tapjoy.com/v1/oauth2/token"
     payload = {}
     token = "WlRSalpXSXlNMll0TVRWak5DMDBObU0wTFdKaE9EZ3RPRE14TURCaFptUmtabVkwT2psaVVGWlJlV3RDYWtabFNVbzViek5pTlVWQlkxVnBNa3RrY1VZelF6VjRRVWxRWkdvMVNtRnlRV2hNYVhrNFlXSklTV2RhZDJoTUsweFNNMmRyZDFwR1UxcDZUMXBrVFZsNE9XUjRVVFl3ZFhaMGQxQjNQVDA9"
@@ -313,7 +313,7 @@ def etl_tapjoy_statistic(app_id: str, execution_date: datetime, **context) -> No
 
     try:
         df = fetch_provider_statistics(url, provider, method="POST", headers=header)
-        logger.info(f"{len(df)} records retrieved")
+        print(f"{len(df)} records retrieved")
         
         if df.empty:
             logger.warning(f"No data received for {provider} on {date_str}")
@@ -363,9 +363,9 @@ def etl_adgem_statistic(execution_date: datetime, **context) -> None:
     provider = "Adgem"
     
     try:
-        logger.info('extracting from API..')
+        print('extracting from API..')
         df = fetch_provider_statistics(url, provider, params=params, headers=headers)
-        logger.info(f"{len(df)} records retrieved")
+        print(f"{len(df)} records retrieved")
         
         if df.empty:
             logger.warning(f"No data received for {provider} on {date_str}")
@@ -416,9 +416,9 @@ def etl_dt_exchange_statistic(execution_date: datetime, **context) -> None:
     }
     
     try:
-        logger.info('extracting from API..')
+        print('extracting from API..')
         df = fetch_provider_statistics(url, provider, params=params, auth=auth)
-        logger.info(f"{len(df)} records retrieved")
+        print(f"{len(df)} records retrieved")
         
         if df.empty:
             logger.warning(f"No data received for {provider} between {start_date} and {end_date}")
@@ -514,9 +514,9 @@ def etl_dt_offerwal_statistic(execution_date: datetime, **context) -> None:
         }
 
         try:
-            logger.info(f"Extracting from API for range {chunk_start} to {chunk_end}...")
+            print(f"Extracting from API for range {chunk_start} to {chunk_end}...")
             df = fetch_provider_statistics(url, provider, method="POST", params=params, headers=headers)
-            logger.info(f"{len(df)} records retrieved for {chunk_start} to {chunk_end}")
+            print(f"{len(df)} records retrieved for {chunk_start} to {chunk_end}")
 
             if df.empty:
                 logger.warning(f"No data received for {provider} between {chunk_start} and {chunk_end}")

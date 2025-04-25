@@ -24,7 +24,7 @@ dag = DAG(
     start_date=datetime(2025, 3, 1),
     catchup=False,
     tags=['source:api', 'destination:mysql', 'etl'],
-    concurrency=2,
+    concurrency=1,
     max_active_runs=1,
     params={"start_date": None, "end_date": None}
 )

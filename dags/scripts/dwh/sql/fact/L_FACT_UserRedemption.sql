@@ -1,5 +1,51 @@
-CREATE TABLE PabblDWH.L_FACT_UserRedemption_tmp AS
-SELECT 
+-- Check if the table exists
+SELECT COUNT(*) INTO @table_exists
+FROM information_schema.tables
+WHERE table_schema = 'PabblDWH'
+  AND table_name = 'L_FACT_UserRedemption';
+
+-- Truncate if exists and Create if not exists
+SET @final_sql := IF(
+    @table_exists > 0,
+    'TRUNCATE TABLE PabblDWH.L_FACT_UserRedemption;',
+    'CREATE TABLE `L_FACT_UserRedemption` (
+	`date` date DEFAULT NULL,
+	`partnerId` int(11) DEFAULT NULL,
+	`partnerName` varchar(255) DEFAULT NULL,
+	`productName` varchar(255) DEFAULT NULL,
+	`supplierProductId` varchar(255) DEFAULT NULL,
+	`statusId` int(11) DEFAULT NULL,
+	`orderId` int(11) DEFAULT NULL,
+	`couponId` int(11) DEFAULT NULL,
+	`couponBatchId` int(11) DEFAULT NULL,
+	`userId` int(11) DEFAULT NULL,
+	`orderStatus` varchar(50) DEFAULT NULL,
+	`redemptionStatus` varchar(50) DEFAULT NULL,
+	`totalPoint` decimal(10,2) DEFAULT NULL,
+	`totalPartnerPoint` decimal(10,2) DEFAULT NULL,
+	`totalCost` decimal(10,2) DEFAULT NULL,
+	`consumerValue` decimal(10,2) DEFAULT NULL,
+	`currencyName` varchar(50) DEFAULT NULL,
+	`shopName` varchar(255) DEFAULT NULL,
+	`supplierName` varchar(255) DEFAULT NULL,
+	KEY `idx_date` (`date`),
+	KEY `idx_orderStatus` (`orderStatus`),
+	KEY `idx_redemptionStatus` (`redemptionStatus`),
+	KEY `idx_supplierName` (`supplierName`),
+	KEY `idx_partnerName` (`partnerName`),
+	KEY `idx_productName` (`productName`),
+	KEY `idx_userId` (`userId`)
+	) ENGINE=InnoDB DEFAULT CHARSET=utf8;'
+);
+
+-- Prepare and execute the dynamic statement
+PREPARE stmt FROM @final_sql;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
+
+-- Insert data into the table
+INSERT INTO PabblDWH.L_FACT_UserRedemption
+SELECT
 	DATE(lsso.deliveryTime) AS date, 
 	lssp.partnerId,
 	lspp.title AS partnerName,
@@ -37,20 +83,4 @@ LEFT JOIN L_STG_P_Users lspu ON lsso.userId = lspu.id
 LEFT JOIN L_STG_S_Shops lsss ON lssc.shopId = lsss.id
 LEFT JOIN L_STG_S_Shops lsss2 ON lsss.parentId = lsss2.id
 LEFT JOIN L_STG_P_Currencies lspc ON lsso.currencyId = lspc.id
-;
-
-DROP TABLE IF EXISTS PabblDWH.L_FACT_UserRedemption
-;
-
-ALTER TABLE PabblDWH.L_FACT_UserRedemption_tmp RENAME TO L_FACT_UserRedemption
-;
-
-ALTER TABLE PabblDWH.L_FACT_UserRedemption
-ADD INDEX idx_date (date),
-ADD INDEX idx_orderStatus (orderStatus),
-ADD INDEX idx_redemptionStatus (redemptionStatus),
-ADD INDEX idx_supplierName (supplierName),
-ADD INDEX idx_partnerName (partnerName),
-ADD INDEX idx_productName (productName),
-ADD INDEX idx_userId (userId)
 ;

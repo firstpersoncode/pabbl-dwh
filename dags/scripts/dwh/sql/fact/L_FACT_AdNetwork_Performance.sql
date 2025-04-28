@@ -51,7 +51,10 @@ DEALLOCATE PREPARE stmt_idx;
 INSERT INTO PabblDWH.L_FACT_AdNetwork_Performance
 SELECT
     DATE(date) AS date,
-    provider,
+    CASE
+        WHEN provider = 'Digital Turbine Offerwall' THEN 'Digital Turbine'
+        ELSE provider
+    END AS provider,
     CASE
         WHEN LOWER(appName) LIKE 'adsgift%' THEN 'Adsgift'
         WHEN LOWER(appName) LIKE 'by.u%' THEN 'By.U'

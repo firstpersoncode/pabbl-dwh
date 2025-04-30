@@ -167,8 +167,11 @@ def process_applovin_data(data):
     
     results = pd.DataFrame(data["results"])
     
+    # reformat and rename the date column
+    results['date'] = pd.to_datetime(results['day'])
+    results = results.drop(columns=['day'])
+    
     # Apply safe_float to numeric columns
-    results['day'] = pd.to_datetime(results['day'])
     results['estimated_revenue'] = results['estimated_revenue'].apply(safe_float)
     results['ecpm'] = results['ecpm'].apply(safe_float)
     

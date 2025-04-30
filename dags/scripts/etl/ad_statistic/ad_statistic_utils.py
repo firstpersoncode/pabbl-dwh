@@ -165,7 +165,7 @@ def process_applovin_data(data):
     if data.get("code") != 200:
         raise Exception(f"Error in response: {data}")
     
-    results = pd.DataFrame(data)
+    results = pd.DataFrame(data["results"])
     
     # Apply safe_float to numeric columns
     results['day'] = pd.to_datetime(results['day'])

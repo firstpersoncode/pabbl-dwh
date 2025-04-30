@@ -161,6 +161,23 @@ def process_digital_turbine_offerwall_data(data):
     results = convert_columns_to_camel_case(results)
     return results
 
+def process_applovin_data(data):
+    if data.get("code") != 200:
+        raise Exception(f"Error in response: {data}")
+    
+    results = pd.DataFrame(data["results"])
+    
+    # reformat and rename the date column
+    results['date'] = pd.to_datetime(results['day'])
+    results = results.drop(columns=['day'])
+    
+    # Apply safe_float to numeric columns
+    results['estimated_revenue'] = results['estimated_revenue'].apply(safe_float)
+    results['ecpm'] = results['ecpm'].apply(safe_float)
+    
+    results = convert_columns_to_camel_case(results)
+    return results
+
 @retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=4, max=10))
 def fetch_provider_statistics(url: str, provider: str, method: str = "GET", params: dict = {}, headers: dict = {}, auth = None) -> List[Dict[str, Any]]:
     print("url: ", url)
@@ -185,6 +202,8 @@ def fetch_provider_statistics(url: str, provider: str, method: str = "GET", para
             return process_digital_turbine_data(data)
         elif provider == "Digital Turbine Offerwall":
             return process_digital_turbine_offerwall_data(data)
+        elif provider == "AppLovin":
+            return process_applovin_data(data)
         else:
             return {"error": "Unsupported provider"}
                     
@@ -529,6 +548,51 @@ def etl_dt_offerwal_statistic(execution_date: datetime, **context) -> None:
                 conn_id=D_CONN_ID,
                 database=D_DATABASE,
                 table="L_STG_DigTur_OW_AdStats",
+                load_method=LOAD_METHOD,
+                join_key=JOIN_KEY,
+                data=df
+            ).load()
+
+        except Exception as e:
+            logger.error(f"Error processing data for range {chunk_start} to {chunk_end}: {str(e)}")
+            raise
+        
+def etl_applovin_statistic(execution_date: datetime, **context) -> None:
+    date_start = (execution_date - timedelta(days=15)).strftime('%Y-%m-%d')
+    date_end = (execution_date - timedelta(days=1)).strftime('%Y-%m-%d')
+    start_date = context["params"]["start_date"] if context["params"]["start_date"] else date_start
+    end_date = context["params"]["end_date"] if context["params"]["end_date"] else date_end
+
+    provider = "AppLovin"
+    url = "https://r.applovin.com/maxReport"
+    api_key = decrypt_base64("R0RXVjJvVTA3OHZCRzBHSFZfdXY5ZUJYVUZjNUxpSzJRck5HdUVtVV9pR1YzY25icktfX0xsWnRoQk9wRTZEN1FrVFpwNG9lWmNRNl9KYlI0Q2djQ0o=")
+    date_ranges = get_date_ranges(start_date, end_date)
+
+    for chunk_start, chunk_end in date_ranges:
+        params = {
+            "start": chunk_start.strftime('%Y-%m-%d'),
+            "end": chunk_end.strftime('%Y-%m-%d'),
+            "api_key": api_key,
+            "columns": "day,application,store_id,network,network_placement,platform,package_name,ad_format,ecpm,estimated_revenue,impressions",
+            "format": "json"
+        }
+
+        try:
+            print(f"Extracting from API for range {chunk_start} to {chunk_end}...")
+            df = fetch_provider_statistics(url, provider, method="GET", params=params)
+            print(f"{len(df)} records retrieved for {chunk_start} to {chunk_end}")
+
+            if df.empty:
+                logger.warning(f"No data received for {provider} between {chunk_start} and {chunk_end}")
+                continue
+
+            df['provider'] = provider
+            df['id'] = df.apply(lambda row: hashlib.md5(f"{row['date']}{row['application']}{row['adFormat']}".encode()).hexdigest(), axis=1)
+
+            MySQLConnector(
+                conn_id=D_CONN_ID,
+                database=D_DATABASE,
+                table="L_STG_AppLovin_AdStats",
                 load_method=LOAD_METHOD,
                 join_key=JOIN_KEY,
                 data=df

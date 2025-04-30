@@ -562,7 +562,7 @@ def etl_applovin_statistic(execution_date: datetime, **context) -> None:
 
     provider = "AppLovin"
     url = "https://r.applovin.com/maxReport"
-    api_key = decrypt_base64("R0RXVjJvVTA3OHZCRzBHSVZfdXY5ZUJYVUZjNUxpSzZRck5HdUVtVV9pR1YzY25iclpfX0xsWnRoQk9wRTZEN1FrVFpwnG9lWmNRNl9KYlI0Q2djQ0o=")
+    api_key = decrypt_base64("R0RXVjJvVTA3OHZCRzBHSFZfdXY5ZUJYVUZjNUxpSzJRck5HdUVtVV9pR1YzY25icktfX0xsWnRoQk9wRTZEN1FrVFpwNG9lWmNRNl9KYlI0Q2djQ0o=")
     date_ranges = get_date_ranges(start_date, end_date)
 
     for chunk_start, chunk_end in date_ranges:

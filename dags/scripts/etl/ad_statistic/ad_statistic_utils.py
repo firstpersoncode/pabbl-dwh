@@ -566,13 +566,13 @@ def etl_applovin_statistic(execution_date: datetime, **context) -> None:
     date_ranges = get_date_ranges(start_date, end_date)
 
     for chunk_start, chunk_end in date_ranges:
-        params = json.dumps({
+        params = {
             "start": chunk_start.strftime('%Y-%m-%d'),
             "end": chunk_end.strftime('%Y-%m-%d'),
             "api_key": api_key,
             "columns": "day,application,store_id,network,network_placement,platform,package_name,ad_format,ecpm,estimated_revenue,impressions",
             "format": "json"
-        })
+        }
 
         try:
             print(f"Extracting from API for range {chunk_start} to {chunk_end}...")

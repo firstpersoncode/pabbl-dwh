@@ -71,7 +71,7 @@ extract_load_digital_turbine = TriggerDagRunOperator(
     wait_for_completion=True,
     conf={
         "start_date": "{{ macros.ds_add(ds, -14) }}",
-        "end_date": "{{ ds }}"
+        "end_date": "{{ macros.ds_add(ds, 1) }}"
     },
     dag=dag
 )
@@ -82,7 +82,7 @@ extract_load_tapjoy = TriggerDagRunOperator(
     wait_for_completion=True,
     conf={
         "start_date": "{{ macros.ds_add(ds, -14) }}",
-        "end_date": "{{ ds }}"
+        "end_date": "{{ macros.ds_add(ds, 1) }}"
     },
     dag=dag
 )
@@ -93,7 +93,7 @@ extract_load_applovin = TriggerDagRunOperator(
     wait_for_completion=True,
     conf={
         "start_date": "{{ macros.ds_add(ds, -14) }}",
-        "end_date": "{{ ds }}"
+        "end_date": "{{ macros.ds_add(ds, 1) }}"
     },
     dag=dag
 )

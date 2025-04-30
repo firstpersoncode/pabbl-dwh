@@ -102,7 +102,8 @@ create_fact_L_FACT_AdNetwork_Performance = MySqlOperator(
     task_id="create_fact_L_FACT_AdNetwork_Performance",
     mysql_conn_id=mysql_dwh_conn_id,
     sql=f'{query_path}/fact/L_FACT_AdNetwork_Performance.sql',
-    dag=dag
+    dag=dag,
+    trigger_rule="all_done"
 )
 
 

@@ -554,7 +554,7 @@ def etl_dt_offerwal_statistic(execution_date: datetime, **context) -> None:
             logger.error(f"Error processing data for range {chunk_start} to {chunk_end}: {str(e)}")
             raise
         
-def etl_dt_offerwal_statistic(execution_date: datetime, **context) -> None:
+def etl_applovin_statistic(execution_date: datetime, **context) -> None:
     date_start = (execution_date - timedelta(days=15)).strftime('%Y-%m-%d')
     date_end = (execution_date - timedelta(days=1)).strftime('%Y-%m-%d')
     start_date = context["params"]["start_date"] if context["params"]["start_date"] else date_start

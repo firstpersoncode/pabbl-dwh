@@ -587,7 +587,7 @@ def etl_applovin_statistic(execution_date: datetime, **context) -> None:
                 continue
 
             df['provider'] = provider
-            df['id'] = df.apply(lambda row: hashlib.md5(f"{row['date']}{row['application']}{row['ad_format']}".encode()).hexdigest(), axis=1)
+            df['id'] = df.apply(lambda row: hashlib.md5(f"{row['date']}{row['application']}{row['adFormat']}".encode()).hexdigest(), axis=1)
 
             MySQLConnector(
                 conn_id=D_CONN_ID,

@@ -9,32 +9,24 @@ SET @final_sql := IF(
     @table_exists > 0,
     'TRUNCATE TABLE PabblDWH.L_FACT_AdNetwork_Performance;',
     'CREATE TABLE `L_FACT_AdNetwork_Performance` (
-	  `date` date DEFAULT NULL,
-	  `provider` varchar(200),
-	  `appName` varchar(200),
-	  `category` varchar(200) DEFAULT NULL,
-	  `revenue` double DEFAULT NULL,
-	  `offerwallOpen` double DEFAULT NULL,
-	  `adImpression` bigint(20) DEFAULT NULL,
-	  `uniqueAdImpression` binary(0) DEFAULT NULL,
-	  `conversions` bigint(20) DEFAULT NULL,
-	  `uniqueConversion` bigint(20) DEFAULT NULL,
-	  `uniqueClick` bigint(20) DEFAULT NULL,
-	  `click` bigint(20) DEFAULT NULL,
-	  `instructionClick` bigint(20) DEFAULT NULL,
-	  `networkConsentGiven` binary(0) DEFAULT NULL,
-	  `dau` bigint(20) DEFAULT NULL
+        `date` date DEFAULT NULL,
+        `provider` varchar(200),
+        `appName` varchar(200),
+        `category` varchar(200) DEFAULT NULL,
+        `revenue` double DEFAULT NULL,
+        `offerwallOpen` double DEFAULT NULL,
+        `adImpression` bigint(20) DEFAULT NULL,
+        `uniqueAdImpression` binary(0) DEFAULT NULL,
+        `conversions` bigint(20) DEFAULT NULL,
+        `uniqueConversion` bigint(20) DEFAULT NULL,
+        `uniqueClick` bigint(20) DEFAULT NULL,
+        `click` bigint(20) DEFAULT NULL,
+        `instructionClick` bigint(20) DEFAULT NULL,
+        `networkConsentGiven` binary(0) DEFAULT NULL,
+        `dau` bigint(20) DEFAULT NULL,
+        KEY `idx_adnetwork_date` (`date`),
+        KEY `idx_adnetwork_app_provider` (`appName`, `provider`)
 	) ENGINE=InnoDB DEFAULT CHARSET=utf8;
-'
-);
-
--- Set index if table just created
-SET @final_idx := IF(
-    @table_exists > 0,
-    'SELECT 1;',
-    'ALTER TABLE PabblDWH.L_FACT_AdNetwork_Performance
-	ADD INDEX idx_adnetwork_date (date),
-	ADD INDEX idx_adnetwork_app_provider (appName, provider);
 '
 );
 
@@ -42,10 +34,6 @@ SET @final_idx := IF(
 PREPARE stmt FROM @final_sql;
 EXECUTE stmt;
 DEALLOCATE PREPARE stmt;
-
-PREPARE stmt_idx FROM @final_idx;
-EXECUTE stmt_idx;
-DEALLOCATE PREPARE stmt_idx;
 
 -- Insert data into the table
 INSERT INTO PabblDWH.L_FACT_AdNetwork_Performance
@@ -91,6 +79,7 @@ FROM (
         NULL AS networkConsentGiven,
         NULL AS dau
     FROM L_STG_Adjoe_AdStats
+    
     UNION ALL
     SELECT
         date,
@@ -101,14 +90,15 @@ FROM (
         NULL AS offerwallOpen,
         impressions AS adImpression,
         NULL AS uniqueAdImpression,
-        conversions,
+        conversions AS conversions
         NULL AS uniqueConversion,
-        distinctClicks,
-        grossClicks,
+        distinctClicksAS uniqueClick
+        grossClicksAS click
         NULL AS instructionClick,
         NULL AS networkConsentGiven,
-        NULL AS dau
+        NULL AS dauu
     FROM L_STG_Adgem_AdStats
+    
     UNION ALL
     SELECT
         date,
@@ -119,14 +109,15 @@ FROM (
         clicks AS offerwallOpen,
         impressions AS adImpression,
         NULL AS uniqueAdImpression,
-        conversions,
-        dailyUniqueConversions,
+        conversions AS conversions
+        dailyUniqueConversions AS uniqueConversion
         NULL AS uniqueClick,
         NULL AS click,
         NULL AS instructionClick,
         NULL AS networkConsentGiven,
         dailyUniqueViewers AS dau
     FROM L_STG_Tapjoy_AdStats
+    
     UNION ALL
     SELECT
         date,
@@ -134,16 +125,35 @@ FROM (
         appStoreName AS appName,
         'Offerwall' AS category,
         publisherRevenue AS revenue,
-        ofwContainerImpressions,
-        offerImpressions,
+        ofwContainerImpressions AS offerwallOpen,
+        offerImpressions AS adImpression,
         NULL AS uniqueAdImpression,
-        offerConversions,
+        offerConversions AS conversions,
         NULL AS uniqueConversion,
         NULL AS uniqueClick,
-        offerClicks,
-        offerInfoClick,
+        offerClicks AS click,
+        offerInfoClick AS instructionClick,
         NULL AS networkConsentGiven,
-        ofwUniqueUsers
+        ofwUniqueUsers AS dau
     FROM L_STG_DigTur_OW_AdStats
+    
+    UNION ALL
+    SELECT
+        date,
+        provider,
+        application AS appName,
+        adFormat AS category,
+        estimatedRevenue AS revenue,
+        NULL AS offerwallOpen,
+        impressions AS adImpression,
+        NULL AS uniqueAdImpression,
+        NULL AS conversions,
+        NULL AS uniqueConversion,
+        NULL AS uniqueClick,
+        NULL AS click,
+        NULL AS instructionClick,
+        NULL AS networkConsentGiven,
+        NULL AS dau
+    FROM L_STG_AppLovin_AdStats
 ) union_table
 ;

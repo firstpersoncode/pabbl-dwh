@@ -90,10 +90,10 @@ FROM (
         NULL AS offerwallOpen,
         impressions AS adImpression,
         NULL AS uniqueAdImpression,
-        conversions AS conversions
+        conversions AS conversions,
         NULL AS uniqueConversion,
-        distinctClicksAS uniqueClick
-        grossClicksAS click
+        distinctClicks AS uniqueClick,
+        grossClicks AS click,
         NULL AS instructionClick,
         NULL AS networkConsentGiven,
         NULL AS dauu
@@ -109,8 +109,8 @@ FROM (
         clicks AS offerwallOpen,
         impressions AS adImpression,
         NULL AS uniqueAdImpression,
-        conversions AS conversions
-        dailyUniqueConversions AS uniqueConversion
+        conversions AS conversions,
+        dailyUniqueConversions AS uniqueConversion,
         NULL AS uniqueClick,
         NULL AS click,
         NULL AS instructionClick,

@@ -155,5 +155,7 @@ FROM (
         NULL AS networkConsentGiven,
         NULL AS dau
     FROM L_STG_AppLovin_AdStats
+    WHERE
+        network NOT LIKE 'GOOGLE_AD_MANAGER%'
 ) union_table
 ;

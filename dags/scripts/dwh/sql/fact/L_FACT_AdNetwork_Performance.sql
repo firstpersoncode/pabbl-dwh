@@ -49,7 +49,7 @@ SELECT
         WHEN LOWER(appName) LIKE 'roli%' THEN 'Roli'
         ELSE appName
     END AS appName,
-    category,
+    LOWER(category) AS category,
     revenue,
     offerwallOpen,
     adImpression,

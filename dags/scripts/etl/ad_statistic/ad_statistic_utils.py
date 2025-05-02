@@ -573,7 +573,7 @@ def etl_applovin_statistic(execution_date: datetime, **context) -> None:
             "start": chunk_start.strftime('%Y-%m-%d'),
             "end": chunk_end.strftime('%Y-%m-%d'),
             "api_key": api_key,
-            "columns": "day,application,store_id,network,network_placement,platform,package_name,ad_format,ecpm,estimated_revenue,impressions",
+            "columns": "day,application,store_id,network,network_placement,platform,package_name,ad_format,ecpm,estimated_revenue,impressions,fill_rate,custom_network_name",
             "format": "json"
         }
 

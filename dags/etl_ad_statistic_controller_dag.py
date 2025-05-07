@@ -98,6 +98,17 @@ extract_load_applovin = TriggerDagRunOperator(
     dag=dag
 )
 
+extract_load_admob = TriggerDagRunOperator(
+    task_id='trigger_etl_ad_statistic_admob',
+    trigger_dag_id='etl_ad_statistic_admob',
+    wait_for_completion=True,
+    conf={
+        "start_date": "{{ macros.ds_add(ds, -14) }}",
+        "end_date": "{{ macros.ds_add(ds, 1) }}"
+    },
+    dag=dag
+)
+
 create_fact_L_FACT_AdNetwork_Performance = MySqlOperator(
     task_id="create_fact_L_FACT_AdNetwork_Performance",
     mysql_conn_id=mysql_dwh_conn_id,
@@ -107,4 +118,11 @@ create_fact_L_FACT_AdNetwork_Performance = MySqlOperator(
 )
 
 
-start >> [extract_load_adgem, extract_load_adjoe, extract_load_digital_turbine, extract_load_tapjoy, extract_load_applovin] >> create_fact_L_FACT_AdNetwork_Performance >>  end
+start >> [
+    extract_load_adgem, 
+    extract_load_adjoe, 
+    extract_load_digital_turbine, 
+    extract_load_tapjoy, 
+    extract_load_applovin, 
+    extract_load_admob
+] >> create_fact_L_FACT_AdNetwork_Performance >>  end

@@ -104,7 +104,7 @@ extract_load_admob = TriggerDagRunOperator(
     wait_for_completion=True,
     conf={
         "start_date": "{{ macros.ds_add(ds, -14) }}",
-        "end_date": "{{ macros.ds_add(ds, 1) }}"
+        "end_date": "{{ ds }}"
     },
     dag=dag
 )

@@ -51,7 +51,10 @@ SELECT
         WHEN LOWER(appName) LIKE 'roli%' THEN 'Roli'
         ELSE appName
     END AS appName,
-    LOWER(category) AS category,
+    CASE 
+        WHEN LOWER(category) LIKE 'reward%' THEN 'reward' 
+        ELSE LOWER(category)
+    END AS category,
     revenue,
     offerwallOpen,
     adImpression,

@@ -24,6 +24,8 @@ SET @final_sql := IF(
         `instructionClick` bigint(20) DEFAULT NULL,
         `networkConsentGiven` binary(0) DEFAULT NULL,
         `dau` bigint(20) DEFAULT NULL,
+        `network` varchar(200) DEFAULT NULL,
+        `placement` varchar(200) DEFAULT NULL,
         KEY `idx_adnetwork_date` (`date`),
         KEY `idx_adnetwork_app_provider` (`appName`, `provider`)
 	) ENGINE=InnoDB DEFAULT CHARSET=utf8;
@@ -60,7 +62,9 @@ SELECT
     click,
     instructionClick,
     networkConsentGiven,
-    dau
+    dau,
+    network,
+    placement
 FROM (
     SELECT
         date,
@@ -77,7 +81,9 @@ FROM (
         NULL AS click,
         NULL AS instructionClick,
         NULL AS networkConsentGiven,
-        NULL AS dau
+        NULL AS dau,
+        NULL AS network,
+        NULL AS placement
     FROM L_STG_Adjoe_AdStats
     
     UNION ALL
@@ -96,7 +102,9 @@ FROM (
         grossClicks AS click,
         NULL AS instructionClick,
         NULL AS networkConsentGiven,
-        NULL AS dauu
+        NULL AS dau,
+        NULL AS network,
+        NULL AS placement
     FROM L_STG_Adgem_AdStats
     
     UNION ALL
@@ -105,7 +113,7 @@ FROM (
         provider,
         appName,
         'Offerwall' AS category,
-        earnings / 1000000 AS revenue,
+        ROUND(earnings / 1000000, 2) AS revenue,
         clicks AS offerwallOpen,
         impressions AS adImpression,
         NULL AS uniqueAdImpression,
@@ -115,7 +123,9 @@ FROM (
         NULL AS click,
         NULL AS instructionClick,
         NULL AS networkConsentGiven,
-        dailyUniqueViewers AS dau
+        dailyUniqueViewers AS dau,
+        NULL AS network,
+        NULL AS placement
     FROM L_STG_Tapjoy_AdStats
     
     UNION ALL
@@ -134,7 +144,9 @@ FROM (
         offerClicks AS click,
         offerInfoClick AS instructionClick,
         NULL AS networkConsentGiven,
-        ofwUniqueUsers AS dau
+        ofwUniqueUsers AS dau,
+        NULL AS network,
+        NULL AS placement
     FROM L_STG_DigTur_OW_AdStats
     
     UNION ALL
@@ -153,9 +165,34 @@ FROM (
         NULL AS click,
         NULL AS instructionClick,
         NULL AS networkConsentGiven,
-        NULL AS dau
+        NULL AS dau,
+        network,
+        networkPlacement AS placement
     FROM L_STG_AppLovin_AdStats
     WHERE
         network NOT LIKE 'GOOGLE_AD_MANAGER%'
+
+    UNION ALL
+    SELECT
+        date,
+        provider,
+        appName,
+        format AS category,
+        ROUND(estimatedEarnings/1000000, 2) AS revenue,
+        NULL AS offerwallOpen,
+        impressions AS adImpression,
+        NULL AS uniqueAdImpression,
+        NULL AS conversions,
+        NULL AS uniqueConversion,
+        NULL AS uniqueClick,
+        clicks AS click,
+        NULL AS instructionClick,
+        NULL AS networkConsentGiven,
+        NULL AS dau,
+        adSource AS network,
+        adUnit AS placement
+    FROM L_STG_AdMob_AdStats
+    WHERE
+        LOWER(adSource) NOT LIKE '%bidding%'
 ) union_table
 ;

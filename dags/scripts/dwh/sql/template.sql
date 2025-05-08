@@ -8,7 +8,7 @@ WHERE table_schema = 'PabblDWH'
 SET @final_sql := IF(
     @table_exists > 0,
     'TRUNCATE TABLE PabblDWH.TABLE_NAME;',
-    'CREATE TABLE `TABLE_NAME`;
+    'CREATE TABLE `TABLE_NAME` xxx;
 '
 );
 
@@ -18,4 +18,4 @@ EXECUTE stmt;
 DEALLOCATE PREPARE stmt;
 
 -- Insert data into the table
-INSERT INTO PabblDWH.TABLE_NAME
+INSERT INTO PabblDWH.TABLE_NAME xxx

@@ -150,7 +150,7 @@ def process_report(report):
     # Optionally convert date to datetime type
     df["date"] = pd.to_datetime(df["date"], format="%Y%m%d")
     df['provider'] = 'Admob'
-    df['id'] = df.apply(lambda row: hashlib.md5(f"{row['date']}{row['appId']}{row['format']}".encode()).hexdigest(), axis=1)
+    df['id'] = df.apply(lambda row: hashlib.md5(f"{row['date']}{row['appId']}{row['adSource']}{row['format']}".encode()).hexdigest(), axis=1)
 
     MySQLConnector(
         conn_id=D_CONN_ID,

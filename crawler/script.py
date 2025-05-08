@@ -1,6 +1,9 @@
+from dotenv import load_dotenv
 import argparse
 import json
 from datetime import datetime
+
+load_dotenv()
 
 from .scripts import google
 

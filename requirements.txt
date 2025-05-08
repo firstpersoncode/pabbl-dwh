@@ -11,3 +11,4 @@ pyarrow==17.0.0
 requests==2.32.3
 selenium==4.28.1
 webdriver-manager==4.0.1
+python-dotenv==1.0.1

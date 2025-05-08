@@ -1,0 +1,50 @@
+from selenium import webdriver
+from selenium.webdriver.firefox.options import Options
+from selenium.webdriver.support.ui import WebDriverWait
+from selenium.webdriver.support import expected_conditions as EC
+from selenium.webdriver.remote.webdriver import WebDriver
+from selenium.webdriver.remote.webelement import WebElement
+from typing import Tuple, Optional
+
+from . import utils
+from .. import config as cfg
+
+def init_driver() -> WebDriver:
+    options = Options()
+    
+    if cfg.config["selenium"]["headless"]:
+        options.add_argument("--headless")
+    
+    options.add_argument("--no-sandbox")
+    options.add_argument("--disable-dev-shm-usage")
+
+    # service = FirefoxService(GeckoDriverManager().install())
+    # driver = webdriver.Firefox(service=service, options=options)
+    driver = webdriver.Firefox(options=options)
+    driver.set_window_size(
+        width=cfg.config["selenium"]["window_width"],
+        height=cfg.config["selenium"]["window_height"]
+    )
+    return driver
+
+def get_element(driver: WebDriver, locator: Tuple[str, str], parent: Optional[WebElement] = None, retry_count: int = 0) -> WebElement:
+    if retry_count > cfg.config["selenium"]["max_retry_count"]:
+        raise Exception(f"Max retries ({cfg.config['selenium']['max_retry_count']}) to find element reached")
+
+    try:
+        if parent:
+            element = parent.find_element(locator[0], locator[1])
+        else:
+            element = driver.find_element(locator[0], locator[1])
+        
+        WebDriverWait(driver, cfg.config["selenium"]["element_timeout"] / 1000).until(
+            EC.visibility_of(element)
+        )
+        
+        return element
+    except Exception as error:
+        print(f"Error finding element with selector {locator}: {error}")
+        print("Retrying to find element...")
+        retry_count += 1
+        utils.wait(1000)
+        return get_element(driver, locator, parent, retry_count)

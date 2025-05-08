@@ -6,3 +6,8 @@ mysqlclient==1.4.6
 numpy==1.24.4
 pandas==2.0.3
 pyarrow==17.0.0
+
+# crawler dependencies
+requests==2.32.3
+selenium==4.28.1
+webdriver-manager==4.0.1

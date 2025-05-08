@@ -25,14 +25,18 @@ LOAD_METHOD = 'incremental'
 JOIN_KEY = "id"
 
 def authenticate():
-    if os.path.exists(TOKEN_FILE):
-        with open(TOKEN_FILE, "rb") as token:
+    current_dir = os.path.dirname(os.path.abspath(__file__))
+    token_path = os.path.join(current_dir, TOKEN_FILE)
+    client_secrets_path = os.path.join(current_dir, CLIENT_SECRETS_FILE)
+
+    if os.path.exists(token_path):
+        with open(token_path, "rb") as token:
             credentials = pickle.load(token)
         if credentials.expired and credentials.refresh_token:
             credentials.refresh(Request())
     else:
         flow = Flow.from_client_secrets_file(
-            CLIENT_SECRETS_FILE, scopes=API_SCOPE
+            client_secrets_path, scopes=API_SCOPE
         )
         flow.redirect_uri = REDIRECT_URI
 
@@ -50,7 +54,7 @@ def authenticate():
         code = _get_auth_code(passthrough_val)
         flow.fetch_token(code=code)
         credentials = flow.credentials
-        with open(TOKEN_FILE, "wb") as token:
+        with open(token_path, "wb") as token:
             pickle.dump(credentials, token)
         print("Authentication complete. Token saved.")
 
@@ -109,6 +113,12 @@ def get_date_ranges(start_date, end_date, chunk_size=20):
 
     return ranges
 
+def safe_float(value):
+    try:
+        return float(value)
+    except (ValueError, TypeError):
+        return None
+    
 def process_report(report):
     rows = [item["row"] for item in report if "row" in item]
 
@@ -131,7 +141,7 @@ def process_report(report):
             "matchedRequests": int(metrics["MATCHED_REQUESTS"]["integerValue"]),
             "clicks": int(metrics["CLICKS"]["integerValue"]),
             "impressions": int(metrics["IMPRESSIONS"]["integerValue"]),
-            "matchRate": int(metrics["MATCH_RATE"]["integerValue"]),            
+            "matchRate": safe_float(metrics["MATCH_RATE"]["doubleValue"]),            
         })
 
     # Convert to DataFrame
@@ -163,11 +173,13 @@ def run_admob_report(execution_date: datetime, **context):
     
     try:
         for chunk_start, chunk_end in date_ranges:
+            start = chunk_start.strftime('%Y-%m-%d').split("-")
+            end = chunk_end.strftime('%Y-%m-%d').split("-")
             request_body = {
                 "report_spec": {
                     "date_range": {
-                        "start_date": chunk_start.strftime('%Y-%m-%d'),
-                        "end_date": chunk_end.strftime('%Y-%m-%d'),
+                        "start_date": {"year": int(start[0]), "month": int(start[1]), "day": int(start[2])},
+                        "end_date": {"year": int(end[0]), "month": int(end[1]), "day": int(end[2])}
                     },
                 "dimensions": ["DATE", "APP", "PLATFORM", "AD_SOURCE", "AD_UNIT", "FORMAT"],
                     "metrics": ["ESTIMATED_EARNINGS", "AD_REQUESTS", "MATCHED_REQUESTS", "CLICKS", "IMPRESSIONS", "MATCH_RATE"],
@@ -178,7 +190,7 @@ def run_admob_report(execution_date: datetime, **context):
                 }
             }
 
-            report = service.accounts().networkReport().generate(
+            report = service.accounts().mediationReport().generate(
                 parent=f"accounts/{PUBLISHER_ID}", body=request_body
             ).execute()
             

@@ -118,7 +118,7 @@ def process_cpx_data(data):
     
     # Apply safe_float to numeric columns
     results['sum_usd'] = results['sum_usd'].apply(safe_float)
-    results['sum_survery_ratings'] = results['sum_survery_ratings'].apply(safe_float)
+    results['sum_survey_ratings'] = results['sum_survey_ratings'].apply(safe_float)
     results['sum_outs'] = results['sum_outs'].apply(safe_float)
     results['sum_complete'] = results['sum_complete'].apply(safe_float)
     results['sum_complete_cancel'] = results['sum_complete_cancel'].apply(safe_float)

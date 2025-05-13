@@ -39,11 +39,34 @@ end = DummyOperator(
     dag=dag
 )
 
-extract_load_cpx = PythonOperator(
-    task_id=f'extract_load_cpx',
+extract_load_cpx_roli = PythonOperator(
+    task_id=f'extract_load_cpx_roli',
     python_callable=etl_cpx_statistic,
-    provide_context=True,
-    dag=dag
+    op_kwargs={
+        'app_id': 'roli'
+    },
+    dag=dag,
+    provide_context=True
 )
 
-start >> extract_load_cpx >> end
+extract_load_cpx_adsgift = PythonOperator(
+    task_id=f'extract_load_cpx_adsgift',
+    python_callable=etl_cpx_statistic,
+    op_kwargs={
+        'app_id': 'adsgift'
+    },
+    dag=dag,
+    provide_context=True
+)
+
+extract_load_cpx_screenbuddy = PythonOperator(
+    task_id=f'extract_load_cpx_screenbuddy',
+    python_callable=etl_cpx_statistic,
+    op_kwargs={
+        'app_id': 'screenbuddy'
+    },
+    dag=dag,
+    provide_context=True
+)
+
+start >> [extract_load_cpx_roli, extract_load_cpx_adsgift, extract_load_cpx_screenbuddy] >> end

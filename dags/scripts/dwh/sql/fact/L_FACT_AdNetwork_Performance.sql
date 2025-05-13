@@ -174,6 +174,7 @@ FROM (
     FROM L_STG_AppLovin_AdStats
     WHERE
         network NOT LIKE 'GOOGLE_AD_MANAGER%'
+        AND network NOT LIKE 'ADMOB%'
 
     UNION ALL
     SELECT

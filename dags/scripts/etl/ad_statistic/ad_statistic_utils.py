@@ -637,18 +637,15 @@ def get_cpx_app_config() -> dict:
     }
     
 def etl_cpx_statistic(app_id: str, execution_date: datetime, **context) -> None:
-    date_str = (execution_date - timedelta(days=1)).strftime('%Y-%m-%d')
-    start_date = context["params"]["start_date"] if context["params"]["start_date"] else date_str
-    end_date = context["params"]["end_date"] if context["params"]["end_date"] else execution_date.strftime('%Y-%m-%d')
     
     app_config = get_cpx_app_config()
-    
+    period = 'last_30_days'
     apps_name = app_config[app_id]['app_name']
     apps_id = app_config[app_id]['app_id']
     
     api_key = decrypt_base64("NDA0NDk4ZDJiMzc5YzExZDk4YjNlMTc3NmI1NjFjMzY=")
 
-    url = f"https://publisher.cpx-research.com/index.php?page=api-statistics-daily&api_key={api_key}&app_id={apps_id}&group_by=day&time_period=last_30_days&country=0"
+    url = f"https://publisher.cpx-research.com/index.php?page=api-statistics-daily&api_key={api_key}&app_id={apps_id}&group_by=day&time_period={period}&country=0"
     
     header = {}
     provider = 'CPX'
@@ -658,7 +655,7 @@ def etl_cpx_statistic(app_id: str, execution_date: datetime, **context) -> None:
         print(f"{len(df)} records retrieved")
         
         if df.empty:
-            logger.warning(f"No data received for {provider} on {date_str}")
+            logger.warning(f"No data received for {provider} from {period}")
             return
             
         df['provider'] = provider

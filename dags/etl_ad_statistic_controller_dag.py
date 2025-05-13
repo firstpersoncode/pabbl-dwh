@@ -29,7 +29,7 @@ dag = DAG(
     start_date=datetime(2025, 3, 1),
     catchup=False,
     tags=['source:api', 'destination:mysql', 'etl', 'controller'],
-    concurrency=1,
+    concurrency=2,
     max_active_runs=1
 )
 
@@ -109,6 +109,17 @@ extract_load_admob = TriggerDagRunOperator(
     dag=dag
 )
 
+extract_load_cpx = TriggerDagRunOperator(
+    task_id='trigger_etl_ad_statistic_cpx',
+    trigger_dag_id='etl_ad_statistic_cpx',
+    wait_for_completion=True,
+    conf={
+        "start_date": "{{ macros.ds_add(ds, -14) }}",
+        "end_date": "{{ ds }}"
+    },
+    dag=dag
+)
+
 create_fact_L_FACT_AdNetwork_Performance = MySqlOperator(
     task_id="create_fact_L_FACT_AdNetwork_Performance",
     mysql_conn_id=mysql_dwh_conn_id,
@@ -124,5 +135,6 @@ start >> [
     extract_load_digital_turbine, 
     extract_load_tapjoy, 
     extract_load_applovin, 
-    extract_load_admob
+    extract_load_admob,
+    extract_load_cpx
 ] >> create_fact_L_FACT_AdNetwork_Performance >>  end

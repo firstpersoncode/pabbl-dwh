@@ -25,8 +25,7 @@ dag = DAG(
     catchup=False,
     tags=['source:api', 'destination:mysql', 'etl'],
     concurrency=2,
-    max_active_runs=1,
-    params={"start_date": None, "end_date": None}
+    max_active_runs=1
 )
 
 start = DummyOperator(

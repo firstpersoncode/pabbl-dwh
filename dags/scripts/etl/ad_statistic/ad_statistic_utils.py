@@ -641,7 +641,7 @@ def etl_cpx_statistic(app_id: str, execution_date: datetime, **context) -> None:
     start_date = context["params"]["start_date"] if context["params"]["start_date"] else date_str
     end_date = context["params"]["end_date"] if context["params"]["end_date"] else execution_date.strftime('%Y-%m-%d')
     
-    app_config = get_tapjoy_app_config()
+    app_config = get_cpx_app_config()
     
     apps_name = app_config[app_id]['app_name']
     apps_id = app_config[app_id]['app_id']
@@ -668,7 +668,7 @@ def etl_cpx_statistic(app_id: str, execution_date: datetime, **context) -> None:
         MySQLConnector(
             conn_id=D_CONN_ID,
             database=D_DATABASE,
-            table="L_STG_Tapjoy_AdStats",
+            table="L_STG_CPX_AdStats",
             load_method=LOAD_METHOD,
             join_key=JOIN_KEY,
             data=df

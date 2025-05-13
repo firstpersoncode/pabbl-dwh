@@ -198,5 +198,26 @@ FROM (
     FROM L_STG_AdMob_AdStats
     WHERE
         LOWER(adSource) NOT LIKE '%bidding%'
+    
+    UNION ALL
+    SELECT
+        date,
+        provider,
+        appName,
+        'Offerwall' AS category,
+        sumUsd AS revenue,
+        NULL AS offerwallOpen,
+        clicks AS adImpression,
+        NULL AS uniqueAdImpression,
+        completes - completesCancel AS conversions,
+        NULL AS uniqueConversion,
+        NULL AS uniqueClick,
+        clicks AS click,
+        NULL AS instructionClick,
+        NULL AS networkConsentGiven,
+        amountUsers AS dau,
+        NULL AS network,
+        NULL AS placement
+    FROM L_STG_CPX_AdStats
 ) union_table
 ;

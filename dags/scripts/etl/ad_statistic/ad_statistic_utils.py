@@ -117,9 +117,12 @@ def process_cpx_data(data):
     results['date'] = pd.to_datetime(results['date'])
     
     # Apply safe_float to numeric columns
-    results['ctr'] = results['ctr'].apply(safe_float)
-    results['cver'] = results['cver'].apply(safe_float)
-    results['ecpm'] = results['ecpm'].apply(safe_float)
+    results['sum_usd'] = results['sum_usd'].apply(safe_float)
+    results['sum_survery_ratings'] = results['sum_survery_ratings'].apply(safe_float)
+    results['sum_outs'] = results['sum_outs'].apply(safe_float)
+    results['sum_complete'] = results['sum_complete'].apply(safe_float)
+    results['sum_complete_cancel'] = results['sum_complete_cancel'].apply(safe_float)
+    results['sum_usd_cancel'] = results['sum_usd_cancel'].apply(safe_float)
     
     results = convert_columns_to_camel_case(results)
     return results

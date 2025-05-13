@@ -52,7 +52,7 @@ SELECT
         ELSE appName
     END AS appName,
     CASE 
-        WHEN LOWER(category) LIKE 'reward%' THEN 'reward' 
+        WHEN LOWER(category) = 'rewarded' THEN 'rewarded video' 
         ELSE LOWER(category)
     END AS category,
     revenue,

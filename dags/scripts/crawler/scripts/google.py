@@ -3,10 +3,11 @@ from selenium.webdriver.common.keys import Keys
 import base64
 import os
 import datetime
-from typing import Dict, Any, Optional
+from typing import Dict, Any, Optional, Union
 
 from ..libs import selenium
 from ..libs import utils
+from .. import config as cfg
 
 def google_crawler(search_query: Optional[str] = None) -> Dict[str, Any]:
     driver = None
@@ -29,7 +30,7 @@ def google_crawler(search_query: Optional[str] = None) -> Dict[str, Any]:
         utils.wait(2000)
         
         # Take a screenshot
-        dirname = 'crawler/.output/google'
+        dirname = f"{cfg.config['script_path']}/.output/google"
         os.makedirs(dirname, exist_ok=True)
         screenshot_data = driver.get_screenshot_as_base64()
         screenshot_bytes = base64.b64decode(screenshot_data)

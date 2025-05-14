@@ -204,7 +204,7 @@ FROM (
         date,
         provider,
         appName,
-        'Offerwall' AS category,
+        'Surveys' AS category,
         sumUsd AS revenue,
         NULL AS offerwallOpen,
         clicks AS adImpression,

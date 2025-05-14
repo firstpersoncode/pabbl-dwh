@@ -108,6 +108,25 @@ def process_adgem_data(data):
     results = convert_columns_to_camel_case(results)
     return results
 
+def process_cpx_data(data):
+    # use adgem normalizer
+    data = normalize_api_response_adgem(data)
+    results = pd.DataFrame(data)
+    
+    # Convert the date column to datetime format
+    results['date'] = pd.to_datetime(results['date'])
+    
+    # Apply safe_float to numeric columns
+    results['sum_usd'] = results['sum_usd'].apply(safe_float)
+    results['sum_survey_ratings'] = results['sum_survey_ratings'].apply(safe_float)
+    results['sum_outs'] = results['sum_outs'].apply(safe_float)
+    results['sum_complete'] = results['sum_complete'].apply(safe_float)
+    results['sum_complete_cancel'] = results['sum_complete_cancel'].apply(safe_float)
+    results['sum_usd_cancel'] = results['sum_usd_cancel'].apply(safe_float)
+    
+    results = convert_columns_to_camel_case(results)
+    return results
+
 def process_digital_turbine_data(data):
     rows = []
     publisher_id = data.get("publisherId")
@@ -204,6 +223,8 @@ def fetch_provider_statistics(url: str, provider: str, method: str = "GET", para
             return process_digital_turbine_offerwall_data(data)
         elif provider == "AppLovin":
             return process_applovin_data(data)
+        elif provider == "CPX":
+            return process_cpx_data(data)
         else:
             return {"error": "Unsupported provider"}
                     
@@ -601,3 +622,58 @@ def etl_applovin_statistic(execution_date: datetime, **context) -> None:
         except Exception as e:
             logger.error(f"Error processing data for range {chunk_start} to {chunk_end}: {str(e)}")
             raise
+
+def get_cpx_app_config() -> dict:
+    return {
+        "roli": {
+            "app_id": "24816",
+            "app_name": "Roli"
+        },
+        "adsgift": {
+            "app_id": "23700",
+            "app_name": "Adsgift"
+        },
+        "screenbuddy": {
+            "app_id": "25809",
+            "app_name": "ScreenBuddy"
+        }
+    }
+    
+def etl_cpx_statistic(app_id: str, execution_date: datetime, **context) -> None:
+    
+    app_config = get_cpx_app_config()
+    period = 'last_30_days'
+    apps_name = app_config[app_id]['app_name']
+    apps_id = app_config[app_id]['app_id']
+    
+    api_key = decrypt_base64("NDA0NDk4ZDJiMzc5YzExZDk4YjNlMTc3NmI1NjFjMzY=")
+
+    url = f"https://publisher.cpx-research.com/index.php?page=api-statistics-daily&api_key={api_key}&app_id={apps_id}&group_by=day&time_period={period}&country=0"
+    
+    header = {}
+    provider = 'CPX'
+
+    try:
+        df = fetch_provider_statistics(url, provider, method="GET", headers=header)
+        print(f"{len(df)} records retrieved")
+        
+        if df.empty:
+            logger.warning(f"No data received for {provider} from {period}")
+            return
+            
+        df['provider'] = provider
+        df['appName'] = app_id
+        df['id'] = df.apply(lambda row: hashlib.md5(f"{row['date']}{row['provider']}{row['appName']}".encode()).hexdigest(), axis=1)
+        
+        MySQLConnector(
+            conn_id=D_CONN_ID,
+            database=D_DATABASE,
+            table="L_STG_CPX_AdStats",
+            load_method=LOAD_METHOD,
+            join_key=JOIN_KEY,
+            data=df
+        ).load()
+        
+    except Exception as e:
+        logger.error(f"Error processing data: {str(e)}")
+        raise

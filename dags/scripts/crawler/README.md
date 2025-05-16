@@ -3,7 +3,7 @@
 ## Overview
 The Looker Studio Crawler will be a web automation tool designed to extract data from Google's Looker Studio reports through an API interface, allowing authentication via browser profile and extraction of report data within specified date ranges.
 
-##### Output Data
+#### Output Data
 The scraping results will be stored in JSON format following this organization:
 - Format: JSON data files
 - Root location: Inside the `crawler/.output/lookerstudio` directory
@@ -31,14 +31,14 @@ Create `.env` file:
 cp .env.sample .env
 ```
 
-##### Prepare Browser Profile
+#### Prepare Browser Profile
 The Firefox browser profiles path is typically found in locations like:
 
 - On macOS: `~/Library/Application Support/Firefox/Profiles`
 - On Linux: `~/.mozilla/firefox`
 - On Windows: `%APPDATA%\Mozilla\Firefox\Profiles`
 
-##### Copy profile folder to server
+#### Copy profile folder to server
 Copy your Firefox profile folder from your local system into server and paste it inside your prooject directory `~/path/to/this-project/crawler/.profiles`:
 > Create `crawler/.profiles` folder first inside the server as it is ignored by `.gitignore` file for security reason.
 
@@ -60,7 +60,7 @@ Then update your `.env` file to use the correct profile folder
 SELENIUM_BROWSER_PROFILE_ID=default # replace with your profile folder name
 ```
 
-##### Parameters
+#### Parameters
 Run the crawlers using the `crawler/script.py` file with appropriate arguments:
 `--crawler`: (Required) Name of the crawler script. eg: *lookerstudio*.
 `--start_date`: (Optional) Start date in YYYY-MM-DD format.
@@ -68,7 +68,7 @@ Run the crawlers using the `crawler/script.py` file with appropriate arguments:
 `--date_range`: (Optional) Date range in natural language (e.g., "last 7 days", "last 1 month"). Note: This will override `--start_date` and `--end_date` if specified.
 `--run-every`: (Optional) Schedule the script to run at regular intervals (e.g., "7 days", "1 hour", "10 seconds"). The script will keep running until manually stopped.
 
-##### Using Date Range Parameters
+#### Using Date Range Parameters
 The crawler scripts support flexible date range filtering through several parameters. These options allow you to specify the time period for which you want to collect data.
 
 **Available Date Parameters:**
@@ -76,7 +76,7 @@ The crawler scripts support flexible date range filtering through several parame
 - `--end_date`: Specific end date in YYYY-MM-DD format
 - `--date_range`: Natural language date range (overrides start_date and end_date)
 
-##### Using the `--start_date` and `--end_date` Parameters
+#### Using the `--start_date` and `--end_date` Parameters
 To specify exact date ranges for your crawler, you can use the `--start_date` and `--end_date` parameters together. This gives you precise control over the data collection period.
 
 **Example**
@@ -85,7 +85,7 @@ To specify exact date ranges for your crawler, you can use the `--start_date` an
 python -m crawler.script --crawler lookerstudio --start_date 2023-01-01 --end_date 2023-01-31
 ```
 
-##### Using the `--date_range` Parameter
+#### Using the `--date_range` Parameter
 The `--date_range` parameter accepts natural language expressions that make it easier to specify common time periods:
 
 - `"last X days"` - From X days ago until today
@@ -105,7 +105,7 @@ The crawler script includes a scheduler that allows you to run the crawler at re
 
 > The scheduler can only run 1 crawler per interval.
 
-##### Using the `--run-every` Parameter
+#### Using the `--run-every` Parameter
 The `--run-every` parameter accepts various time interval formats:
 - `X seconds` - Run every X seconds
 - `X minutes` - Run every X minutes
@@ -124,7 +124,7 @@ When you use this parameter, the script will:
 python -m crawler.script --crawler lookerstudio --date_range "last 1 week" --run-every "1 week"
 ```
 
-##### Running in Background
+#### Running in Background
 For long-running scheduled jobs, you might want to run the script in the background, especially on remote servers:
 
 **Example**

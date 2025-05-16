@@ -4,7 +4,6 @@ import json
 from datetime import datetime
 from apscheduler.schedulers.blocking import BlockingScheduler
 from apscheduler.triggers.interval import IntervalTrigger
-from typing import Dict, Any, Optional, Union
 
 load_dotenv()
 

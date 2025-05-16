@@ -3,7 +3,7 @@ import json
 import re
 import logging
 from datetime import datetime, timedelta
-from typing import Tuple, Optional, List, Dict, Any, Union
+from typing import Tuple, Optional, List, Dict, Any
 
 # Month name mappings (both Indonesian and English)
 MONTH_NAMES = {

@@ -3,7 +3,7 @@ from selenium.webdriver.common.keys import Keys
 import base64
 import os
 import datetime
-from typing import Dict, Any, Optional, Union
+from typing import Dict, Any, Optional
 
 from ..libs import selenium
 from ..libs import utils

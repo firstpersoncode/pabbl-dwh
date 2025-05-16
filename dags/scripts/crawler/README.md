@@ -52,9 +52,10 @@ scp -i /path/to/private-key.pem -r ~/.mozilla/firefox/[profile-id] azureuser@<az
 
 # Windows
 scp -i C:\path\to\private-key.pem -r "$env:APPDATA\Mozilla\Firefox\Profiles\[profile-id]" azureuser@<azure-vm-ip>:~/path/to/this-project/crawler/.profiles
+```
 
-
-# Then update your ".env" file to use the correct profile folder
+Then update your `.env` file to use the correct profile folder
+```bash
 # .env
 SELENIUM_BROWSER_PROFILE_ID=default # replace with your profile folder name
 ```

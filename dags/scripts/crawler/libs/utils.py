@@ -29,10 +29,10 @@ MONTH_NAMES = {
     'MAI': 5, 'JUIN': 6, 'JUILLET': 7, 'AOÛT': 8, 'SEPTEMBRE': 9,
     'OCTOBRE': 10, 'NOVEMBRE': 11, 'DÉCEMBRE': 12,
     # french versions 3 letters
-    'JANV': 1, 'FEV': 2, 'FÉV': 2, 'MARS': 3, 'AVR': 4,
+    'JANV': 1, 'FEV': 2, 'FÉV': 2, 'FEVR': 2, 'FÉVR': 2, 'MARS': 3, 'AVR': 4,
     'JUIN': 6, 'JUIL': 7, 'AOUT': 8, 'AOÛT': 8, 'SEPT': 9, 'DÉC': 12,
     # french versions 3 letters with dots
-    'JANV.': 1, 'FEV.': 2, 'FÉV.': 2, 'MARS.': 3, 'AVR.': 4, 'MAI.': 5,
+    'JANV.': 1, 'FEV.': 2, 'FÉV.': 2, 'FEVR.': 2, 'FÉVR.': 2, 'MARS.': 3, 'AVR.': 4, 'MAI.': 5,
     'JUIN.': 6, 'JUIL.': 7, 'AOUT.': 8, 'AOÛT.': 8, 'SEPT.': 9, 'OCT.': 10,
     'NOV.': 11, 'DEC.': 12, 'DÉC.': 12,
 }

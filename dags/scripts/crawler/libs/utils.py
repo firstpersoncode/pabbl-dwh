@@ -31,6 +31,10 @@ MONTH_NAMES = {
     # french versions 3 letters
     'JANV': 1, 'FEV': 2, 'FÉV': 2, 'MARS': 3, 'AVR': 4,
     'JUIN': 6, 'JUIL': 7, 'AOUT': 8, 'AOÛT': 8, 'SEPT': 9, 'DÉC': 12,
+    # french versions 3 letters with dots
+    'JANV.': 1, 'FEV.': 2, 'FÉV.': 2, 'MARS.': 3, 'AVR.': 4, 'MAI.': 5,
+    'JUIN.': 6, 'JUIL.': 7, 'AOUT.': 8, 'AOÛT.': 8, 'SEPT.': 9, 'OCT.': 10,
+    'NOV.': 11, 'DEC.': 12, 'DÉC.': 12,
 }
 
 def parse_date_string(date_str: str) -> Optional[datetime]:

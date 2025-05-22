@@ -5,14 +5,14 @@ config = {
     "script_path": os.environ.get("CRAWLER_SCRIPT_PATH", "dags/scripts/crawler"),
     "selenium": {
         "browser_profile_id": os.environ.get("SELENIUM_BROWSER_PROFILE_ID", "default"),
-        "headless": True,
+        "headless": False,
         "window_width": 1080,
         "window_height": 1024,
         "max_retry_count": 10,
         "element_timeout": 20000,
     },
     "looker_studio": {
-        "url": "https://lookerstudio.google.com/",
+        "url":  os.environ.get("LOOKER_STUDIO_REPORT_URL", "https://lookerstudio.google.com"),
         "report_name": os.environ.get("LOOKER_STUDIO_REPORT_NAME", "Pabbl - Internal"),
         "max_retry": {
             "report": 5,

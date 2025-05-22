@@ -32,7 +32,11 @@ MONTH_NAMES = {
     'september': 9,
     'october': 10,
     'november': 11,
-    'december': 12
+    'december': 12,
+
+    # Dutch month names
+    'maart': 3, 'maa': 3,
+    'augustus': 8,
 }
 
 def parse_date_string(date_str: str) -> Optional[datetime]:

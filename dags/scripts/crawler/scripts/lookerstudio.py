@@ -49,21 +49,22 @@ def looker_studio_crawler(start_date: Optional[str] = None, end_date: Optional[s
             print(f"Initializing driver with Firefox profile...")
             driver = selenium.init_driver()
 
-        print('Navigating to Looker Studio...')
+        print('Navigating to report page...')
         driver.get(cfg.config["looker_studio"]["url"])
             
         WebDriverWait(driver, 60).until(EC.presence_of_element_located((By.CSS_SELECTOR, 'body')))
         print('Successfully authenticated using Firefox profile')
         
-        item_list = selenium.get_element(driver, (By.CSS_SELECTOR, '.item-list'))
-        report_nav = selenium.get_element(
-            driver, 
-            (By.XPATH, f"//*[contains(text(), '{cfg.config['looker_studio']['report_name']}')]"), 
-            item_list
-        )
+        # item_list = selenium.get_element(driver, (By.CSS_SELECTOR, '.item-list'))
+        # report_nav = selenium.get_element(
+        #     driver, 
+        #     (By.XPATH, f"//*[contains(text(), '{cfg.config['looker_studio']['report_name']}')]"), 
+        #     item_list
+        # )
         
-        selenium.click_element(driver, report_nav)
-        print('Navigating to report page...')
+        # selenium.click_element(driver, report_nav)
+        # print('Navigating to report page...')
+
         wait_until_page_render(driver)
         print('Navigated to report page successfully')
         
@@ -302,7 +303,9 @@ def get_date_button(driver: WebDriver, day: str, month: str, date_input: WebElem
             'JUN': 6, 'JUL': 7, 'AGU': 8, 'SEP': 9, 'OKT': 10, 
             'NOV': 11, 'DES': 12,
             # English versions
-            'MAY': 5, 'AUG': 8, 'OCT': 10, 'DEC': 12
+            'MAY': 5, 'AUG': 8, 'OCT': 10, 'DEC': 12,
+            #dutch versions with 3 letters only
+            'MAA': 3, 'MAART': 3,
         }
         
         input_current_month_text = input_current_month.text

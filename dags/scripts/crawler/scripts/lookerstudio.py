@@ -297,35 +297,9 @@ def get_date_button(driver: WebDriver, day: str, month: str, date_input: WebElem
             (By.CSS_SELECTOR, '.mat-calendar-body-label'),
             date_input
         )
-
-        # January: janvier (janv.)
-        # February: février (fév.)
-        # March: mars
-        # April: avril (avr.)
-        # May: mai
-        # June: juin
-        # July: juillet (juil.)
-        # August: août
-        # September: septembre (sept.)
-        # October: octobre (oct.)
-        # November: novembre (nov.)
-        # December: décembre (déc.)
-        
-        map_months = {
-            'JAN': 1, 'FEB': 2, 'MAR': 3, 'APR': 4, 'MEI': 5, 
-            'JUN': 6, 'JUL': 7, 'AGU': 8, 'SEP': 9, 'OKT': 10, 
-            'NOV': 11, 'DES': 12,
-            # English versions
-            'MAY': 5, 'AUG': 8, 'OCT': 10, 'DEC': 12,
-            # dutch versions with 3 letters only
-            'MAA': 3, 'MAART': 3, 'MRT': 3,
-            # french versions 3 letters
-            'JANV': 1, 'FEV': 2, 'FÉV': 2, 'MARS': 3, 'AVR': 4, 'MAI': 5,
-            'JUIN': 6, 'JUIL': 7, 'AOUT': 8, 'AOÛT': 8, 'SEPT': 9, 'DÉC': 12,
-        }
         
         input_current_month_text = input_current_month.text
-        current_month = map_months[input_current_month_text.upper()]
+        current_month = utils.MONTH_NAMES[input_current_month_text.upper()]
         
         if current_month != int(month):
             month_diff = int(month) - current_month

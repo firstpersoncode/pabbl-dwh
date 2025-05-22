@@ -5,39 +5,32 @@ import logging
 from datetime import datetime, timedelta
 from typing import Tuple, Optional, List, Dict, Any
 
-# Month name mappings (both Indonesian and English)
 MONTH_NAMES = {
     # Indonesian month names
-    'jan': 1, 'januari': 1,
-    'feb': 2, 'februari': 2,
-    'mar': 3, 'maret': 3,
-    'apr': 4, 'april': 4,
-    'mei': 5, 'may': 5,
-    'jun': 6, 'juni': 6,
-    'jul': 7, 'juli': 7,
-    'agu': 8, 'agustus': 8,
-    'sep': 9, 'sept': 9, 'september': 9,
-    'okt': 10, 'oktober': 10,
-    'nov': 11, 'november': 11,
-    'des': 12, 'desember': 12,
-    
-    # English month names
-    'january': 1,
-    'february': 2,
-    'march': 3,
-    'april': 4,
-    'june': 6,
-    'july': 7,
-    'august': 8,
-    'september': 9,
-    'october': 10,
-    'november': 11,
-    'december': 12,
-
-    # Dutch month names
-    'maart': 3, 'maa': 3, 'mrt': 3,
-    'mai': 5,
-    'augustus': 8,
+    'JANUARI': 1, 'FEBRUARI': 2, 'MARET': 3, 'APRIL': 4,
+    'MEI': 5, 'JUNI': 6, 'JULI': 7, 'AGUSTUS': 8, 'SEPTEMBER': 9,
+    'OKTOBER': 10, 'NOVEMBER': 11, 'DESEMBER': 12,
+    # Indonesian month names with 3 letters
+    'JAN': 1, 'FEB': 2, 'MAR': 3, 'APR': 4, 'MEI': 5, 
+    'JUN': 6, 'JUL': 7, 'AGU': 8, 'SEP': 9, 'OKT': 10, 
+    'NOV': 11, 'DES': 12,
+    # English versions
+    'JANUARY': 1, 'FEBRUARY': 2, 'MARCH': 3, 'APRIL': 4,
+    'MAY': 5, 'JUNE': 6, 'JULY': 7, 'AUGUST': 8, 'SEPTEMBER': 9,
+    'OCTOBER': 10, 'DECEMBER': 12,
+    # English versions with 3 letters
+    'MAY': 5, 'AUG': 8, 'OCT': 10, 'DEC': 12,
+    # dutch versions
+    'MAART': 3, 'AUGUSTUS': 8,
+    # dutch versions with 3 letters only
+    'MRT': 3,
+    # french versions
+    'JANVIER': 1, 'FÉVRIER': 2, 'MARS': 3, 'AVRIL': 4,
+    'MAI': 5, 'JUIN': 6, 'JUILLET': 7, 'AOÛT': 8, 'SEPTEMBRE': 9,
+    'OCTOBRE': 10, 'NOVEMBRE': 11, 'DÉCEMBRE': 12,
+    # french versions 3 letters
+    'JANV': 1, 'FEV': 2, 'FÉV': 2, 'MARS': 3, 'AVR': 4,
+    'JUIN': 6, 'JUIL': 7, 'AOUT': 8, 'AOÛT': 8, 'SEPT': 9, 'DÉC': 12,
 }
 
 def parse_date_string(date_str: str) -> Optional[datetime]:
@@ -70,7 +63,7 @@ def parse_date_string(date_str: str) -> Optional[datetime]:
     if match:
         try:
             day = int(match.group(1))
-            month_name = match.group(2).lower()
+            month_name = match.group(2).upper()
             year = int(match.group(3))
             
             if month_name in MONTH_NAMES:
@@ -85,7 +78,7 @@ def parse_date_string(date_str: str) -> Optional[datetime]:
     if match:
         try:
             year = int(match.group(1))
-            month_name = match.group(2).lower()
+            month_name = match.group(2).upper()
             day = int(match.group(3))
             
             if month_name in MONTH_NAMES:
@@ -99,7 +92,7 @@ def parse_date_string(date_str: str) -> Optional[datetime]:
     match = re.match(pattern_month_first, date_str)
     if match:
         try:
-            month_name = match.group(1).lower()
+            month_name = match.group(1).upper()
             day = int(match.group(2))
             year = int(match.group(3))
             

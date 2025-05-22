@@ -35,7 +35,8 @@ MONTH_NAMES = {
     'december': 12,
 
     # Dutch month names
-    'maart': 3, 'maa': 3,
+    'maart': 3, 'maa': 3, 'mrt': 3,
+    'mai': 5,
     'augustus': 8,
 }
 

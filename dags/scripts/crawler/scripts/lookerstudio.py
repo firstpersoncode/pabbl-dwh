@@ -305,7 +305,7 @@ def get_date_button(driver: WebDriver, day: str, month: str, date_input: WebElem
             # English versions
             'MAY': 5, 'AUG': 8, 'OCT': 10, 'DEC': 12,
             #dutch versions with 3 letters only
-            'MAA': 3, 'MAART': 3,
+            'MAA': 3, 'MAART': 3, 'MRT': 3, 'MAI': 5,
         }
         
         input_current_month_text = input_current_month.text

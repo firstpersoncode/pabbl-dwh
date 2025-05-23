@@ -9,7 +9,8 @@ pyarrow==17.0.0
 
 # crawler dependencies
 requests==2.32.3
-selenium==4.28.1
+selenium==4.27.1
 python-dotenv==1.0.1
 webdriver-manager==4.0.1
 apscheduler==3.10.1
+urllib3==1.26.6

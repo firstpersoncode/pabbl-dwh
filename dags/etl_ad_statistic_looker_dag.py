@@ -2,7 +2,7 @@ from datetime import datetime, timedelta
 from airflow import DAG
 from airflow.operators.python import PythonOperator
 from airflow.operators.dummy import DummyOperator
-from scripts.etl.ad_statistic.ad_statistic_utils import etl_google_admanager_statistic
+from scripts.etl.ad_statistic.ad_statistic_utils import etl_yieldmonk_statistic
 import subprocess
 
 default_args = {
@@ -15,7 +15,7 @@ default_args = {
     "email": ["f.nancy@pabbl.com"]
 }
 
-dag_name = 'etl_ad_statistic_looker'
+dag_name = 'etl_ad_statistic_yieldmonk'
 output_path = '/home/airflow/airflow/dags/scripts/crawler/.output/lookerstudio/Pabbl - Internal/'
 
 def run_lookerstudio_crawler(start_date, end_date, **kwargs):
@@ -26,6 +26,7 @@ def run_lookerstudio_crawler(start_date, end_date, **kwargs):
         "--end_date", end_date
     ]
 
+    print(f"Running command: {' '.join(cmd)}")
     result = subprocess.run(
         cmd,
         check=True,
@@ -71,7 +72,7 @@ run_looker_crawler = PythonOperator(
 
 process_data_looker = PythonOperator(
     task_id='process_data_looker',
-    python_callable=etl_google_admanager_statistic,
+    python_callable=etl_yieldmonk_statistic,
     op_kwargs={
         'output_path': output_path
     },

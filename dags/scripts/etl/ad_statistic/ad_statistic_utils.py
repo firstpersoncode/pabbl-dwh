@@ -78,7 +78,7 @@ def process_adjoe_data(data):
     results = convert_columns_to_camel_case(results)
     return results
 
-def process_gads_manager_data(data):
+def process_yieldmonk_data(data):
     results = data
     
     # Apply safe_float to numeric columns
@@ -697,7 +697,7 @@ def etl_cpx_statistic(app_id: str, execution_date: datetime, **context) -> None:
         logger.error(f"Error processing data: {str(e)}")
         raise
     
-def etl_google_admanager_statistic(output_path: str, **context) -> None:
+def etl_yieldmonk_statistic(output_path: str, **context) -> None:
     try:
         provider = "YieldMonk"
 
@@ -744,7 +744,7 @@ def etl_google_admanager_statistic(output_path: str, **context) -> None:
             return
 
         df = pd.concat(dfs, ignore_index=True)
-        df = process_gads_manager_data(df)
+        df = process_yieldmonk_data(df)
             
         df['provider'] = provider
         df['id'] = df.apply(lambda row: hashlib.md5(f"{row['date']}{row['adUnitName']}".encode()).hexdigest(), axis=1)

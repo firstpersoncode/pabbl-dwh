@@ -699,7 +699,7 @@ def etl_cpx_statistic(app_id: str, execution_date: datetime, **context) -> None:
     
 def etl_google_admanager_statistic(output_path: str, **context) -> None:
     try:
-        provider = "Google AdManager"
+        provider = "YieldMonk"
 
         # Find all JSON files in current and subdirectories of output_path
         json_files = glob.glob(os.path.join(output_path, "**", "*.json"), recursive=True)
@@ -752,7 +752,7 @@ def etl_google_admanager_statistic(output_path: str, **context) -> None:
         MySQLConnector(
             conn_id=D_CONN_ID,
             database=D_DATABASE,
-            table="L_STG_GAdsManager_AdStats",
+            table="L_STG_YieldMonk_AdStats",
             load_method=LOAD_METHOD,
             join_key=JOIN_KEY,
             data=df

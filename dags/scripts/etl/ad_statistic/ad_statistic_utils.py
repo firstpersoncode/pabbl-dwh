@@ -88,8 +88,8 @@ def process_gads_manager_data(data):
     results['App Program'] = results['App Program'].apply(safe_float)
     results['eCPM'] = results['eCPM'].apply(safe_float)
     
-    results['Impressions_cleaned'] = results['Impressions'].apply(lambda x: int(re.sub(r"[^\d]", "", x)))
-    results['Total Rewards Cleaned'] = results['Total Rewards'].apply(lambda x: int(re.sub(r"[^\d]", "", x)))
+    results['Impressions'] = results['Impressions'].apply(lambda x: int(re.sub(r"[^\d]", "", str(x))) if pd.notnull(x) else 0)
+    results['Total Rewards'] = results['Total Rewards'].apply(lambda x: int(re.sub(r"[^\d]", "", str(x))) if pd.notnull(x) else 0)
     
     results = convert_columns_to_camel_case(results)
     return results
@@ -701,8 +701,8 @@ def etl_google_admanager_statistic(output_path: str, **context) -> None:
     try:
         provider = "Google AdManager"
 
-        # Find all JSON files in the output_path directory
-        json_files = glob.glob(os.path.join(output_path, "*.json"))
+        # Find all JSON files in current and subdirectories of output_path
+        json_files = glob.glob(os.path.join(output_path, "**", "*.json"), recursive=True)
 
         if not json_files:
             logger.warning(f"No JSON files found in {output_path}")
@@ -710,34 +710,41 @@ def etl_google_admanager_statistic(output_path: str, **context) -> None:
 
         dfs = []
         for file in json_files:
-            with open(file, "r") as f:
-                data = json.load(f)
-                if isinstance(data, list):
-                    dfs.append(pd.DataFrame(data))
-                elif isinstance(data, dict):
-                    dfs.append(pd.DataFrame([data]))
-                else:
-                    logger.warning(f"Unknown data format in {file}")
-                    
+            try:
+                with open(file, "r") as f:
+                    data = json.load(f)
+                    if isinstance(data, list):
+                        dfs.append(pd.DataFrame(data))
+                    elif isinstance(data, dict):
+                        dfs.append(pd.DataFrame([data]))
+                    else:
+                        logger.warning(f"Unknown data format in {file}")
+            except Exception as e:
+                logger.warning(f"Failed to read {file}: {str(e)}")
+                continue
+
             print(f"removing file {file}")
-            os.remove(file)
-            
-        # Remove subfolders inside output_path
-        for entry in os.listdir(output_path):
-            entry_path = os.path.join(output_path, entry)
-            if os.path.isdir(entry_path):
-                print(f"removing directory {entry_path}")
+            try:
+                os.remove(file)
+            except Exception as e:
+                logger.warning(f"Failed to remove file {file}: {str(e)}")
+
+        # Remove all subdirectories inside output_path
+        for root, dirs, _ in os.walk(output_path):
+            for d in dirs:
+                dir_path = os.path.join(root, d)
+                print(f"removing directory {dir_path}")
                 try:
-                    shutil.rmtree(entry_path)
+                    shutil.rmtree(dir_path)
                 except Exception as e:
-                    logger.warning(f"Failed to remove directory {entry_path}: {str(e)}")
+                    logger.warning(f"Failed to remove directory {dir_path}: {str(e)}")
 
         if not dfs:
             logger.warning(f"No valid data loaded from JSON files in {output_path}")
             return
 
         df = pd.concat(dfs, ignore_index=True)
-        df = process_gads_manager_data(dfs)
+        df = process_gads_manager_data(df)
             
         df['provider'] = provider
         df['id'] = df.apply(lambda row: hashlib.md5(f"{row['date']}{row['adUnitName']}".encode()).hexdigest(), axis=1)

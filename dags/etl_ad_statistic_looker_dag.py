@@ -16,16 +16,24 @@ default_args = {
 }
 
 dag_name = 'etl_ad_statistic_looker'
-output_path = '/home/airflow/airflow/dags/scripts/crawler/.output/lookerstudio/Pabbl\ -\ Internal/'
+output_path = '/home/airflow/airflow/dags/scripts/crawler/.output/lookerstudio/Pabbl - Internal/'
 
 def run_lookerstudio_crawler(start_date, end_date, **kwargs):
     cmd = [
-        "python", "-m", "scripts.crawler.script",
+        "python3", "-m", "dags.scripts.crawler.script",
         "--crawler", "lookerstudio",
         "--start_date", start_date,
         "--end_date", end_date
     ]
-    subprocess.run(cmd, check=True)
+
+    result = subprocess.run(
+        cmd,
+        check=True,
+        cwd="/home/airflow/airflow",
+        capture_output=True,
+        text=True
+    )
+    print(result.stdout)
 
 dag = DAG(
     dag_name,
@@ -55,8 +63,8 @@ run_looker_crawler = PythonOperator(
     python_callable=run_lookerstudio_crawler,
     provide_context=True,
     op_kwargs={
-        'start_date': '{{ ds }}',
-        'end_date': '{{ ds }}'
+        'start_date': '{{ params.start_date }}',
+        'end_date': '{{ params.end_date }}'
     },
     dag=dag
 )
@@ -69,4 +77,4 @@ process_data_looker = PythonOperator(
     },
     dag=dag
 )
-start >> run_looker_crawler >> end
+start >> run_looker_crawler >> process_data_looker >> end

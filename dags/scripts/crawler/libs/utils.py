@@ -167,6 +167,62 @@ def parse_time_interval(interval_str: str) -> Optional[int]:
     
     return None
 
+def is_str_num(value: str) -> bool:
+    if not value:
+        return False
+    try:
+        return value.replace('.', '').replace(',', '').isdigit()
+    except ValueError:
+        return False
+
+def parse_locale_number(value: str) -> Optional[float]:
+    if not value or not isinstance(value, str):
+        return None
+    
+    value = value.strip()
+    
+    is_negative = value.startswith('-')
+    if is_negative:
+        value = value[1:]
+    
+    dots = [i for i, char in enumerate(value) if char == '.']
+    commas = [i for i, char in enumerate(value) if char == ',']
+    
+    try:
+        if not dots and not commas:
+            result = float(value)
+            return -result if is_negative else result
+        
+        elif dots and not commas:
+            if len(dots) == 1 and len(value) - dots[0] <= 3:
+                result = float(value)
+            else:
+                result = float(value.replace('.', ''))
+            return -result if is_negative else result
+        
+        elif commas and not dots:
+            if len(commas) == 1 and len(value) - commas[0] <= 3:
+                result = float(value.replace(',', '.'))
+            else:
+                result = float(value.replace(',', ''))
+            return -result if is_negative else result
+        
+        else:
+            last_dot = dots[-1] if dots else -1
+            last_comma = commas[-1] if commas else -1
+            
+            if last_dot > last_comma:
+                clean_value = value.replace(',', '')
+                result = float(clean_value)
+            else:
+                clean_value = value.replace('.', '').replace(',', '.')
+                result = float(clean_value)
+            
+            return -result if is_negative else result
+    
+    except (ValueError, TypeError):
+        return None
+
 def clean_up_data(data: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     cleaned_data = [row for row in data if all(value for value in row.values())]
     
@@ -191,20 +247,34 @@ def clean_up_data(data: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
 
                 if key.lower() == 'date':
                     date_obj = parse_date_string(value)
-                    if date_obj:
+                    if date_obj is not None:
                         processed_row[key] = date_obj.strftime('%Y-%m-%d')
                     else:
                         processed_row[key] = value
                 
-                elif value.startswith('$') and value.replace('$', '').replace('.', '').replace(',', '').isdigit():
-                    processed_row[key] = float(value.replace('$', '').replace('.', '').replace(',', '.'))
+                elif value.startswith('$') and is_str_num(value.replace('$', '')):
+                    currency_value = value.replace('$', '')
+                    parsed_value = parse_locale_number(currency_value)
+                    if parsed_value is not None:
+                        processed_row[key] = parsed_value
+                    else:
+                        processed_row[key] = value
                 
-                elif value.endswith('%') and value[:-1].replace('.', '').replace(',', '').isdigit():
-                    processed_row[key] = float(value[:-1].replace('.', '').replace(',', '.')) / 100
-                
-                elif value.replace('.', '').replace(',', '').isdigit():
-                    processed_row[key] = float(value.replace('.', '').replace(',', '.'))
-                
+                elif value.endswith('%') and is_str_num(value.replace('%', '')):
+                    percent_value = value.replace('%', '')
+                    parsed_value = parse_locale_number(percent_value)
+                    if parsed_value is not None:
+                        processed_row[key] = parsed_value / 100
+                    else: 
+                        processed_row[key] = value
+
+                elif is_str_num(value):
+                    parsed_value = parse_locale_number(value)
+                    if parsed_value is not None:
+                        processed_row[key] = parsed_value
+                    else:
+                        processed_row[key] = value
+
         result.append(processed_row)
     
     return result

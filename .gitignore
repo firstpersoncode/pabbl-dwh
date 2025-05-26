@@ -3,5 +3,5 @@
 .DS_Store
 **/crawler/.profiles/**
 **/crawler/.output/**
-.venv/**
+**/.venv/**
 .env

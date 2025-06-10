@@ -1,7 +1,7 @@
 *.pyc
 .idea/**
 .DS_Store
-crawler/.profiles/**
-crawler/.output/**
-.venv/**
+**/crawler/.profiles/**
+**/crawler/.output/**
+**/.venv/**
 .env

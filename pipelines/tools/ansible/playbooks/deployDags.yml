@@ -51,6 +51,12 @@
                                   - requests-oauthlib==2.0.0
                                   - google-auth-oauthlib==1.2.2
                                   - google-api-python-client==2.169.0
+                                  - requests==2.32.3
+                                  - selenium==4.27.1
+                                  - python-dotenv==1.0.1
+                                  - webdriver-manager==4.0.1
+                                  - apscheduler==3.10.1
+                                  - urllib3==1.26.6
 
   # Update Plugins
     - name:                         Deploy Plugins

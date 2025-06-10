@@ -1,7 +1,10 @@
+import shutil
 import base64
 import hashlib
 import json
 import logging
+import glob
+import os
 import re
 from datetime import datetime, timedelta
 from io import StringIO
@@ -71,6 +74,22 @@ def process_adjoe_data(data):
     results['Date'] = pd.to_datetime(results['Date'])
     results['Revenue'] = results['Revenue'].apply(safe_float)
     results['eCPM'] = results['eCPM'].apply(safe_float)
+    
+    results = convert_columns_to_camel_case(results)
+    return results
+
+def process_yieldmonk_data(data):
+    results = data
+    
+    # Apply safe_float to numeric columns
+    results['Date'] = pd.to_datetime(results['Date'])
+    results['Gross Revenue'] = results['Gross Revenue'].apply(safe_float)
+    results['Pabbl Fee'] = results['Pabbl Fee'].apply(safe_float)
+    results['App Program'] = results['App Program'].apply(safe_float)
+    results['eCPM'] = results['eCPM'].apply(safe_float)
+    
+    results['Impressions'] = results['Impressions'].apply(lambda x: int(re.sub(r"[^\d]", "", str(x))) if pd.notnull(x) else 0)
+    results['Total Rewards'] = results['Total Rewards'].apply(lambda x: int(re.sub(r"[^\d]", "", str(x))) if pd.notnull(x) else 0)
     
     results = convert_columns_to_camel_case(results)
     return results
@@ -669,6 +688,71 @@ def etl_cpx_statistic(app_id: str, execution_date: datetime, **context) -> None:
             conn_id=D_CONN_ID,
             database=D_DATABASE,
             table="L_STG_CPX_AdStats",
+            load_method=LOAD_METHOD,
+            join_key=JOIN_KEY,
+            data=df
+        ).load()
+        
+    except Exception as e:
+        logger.error(f"Error processing data: {str(e)}")
+        raise
+    
+def etl_yieldmonk_statistic(output_path: str, **context) -> None:
+    try:
+        provider = "YieldMonk"
+
+        # Find all JSON files in current and subdirectories of output_path
+        json_files = glob.glob(os.path.join(output_path, "**", "*.json"), recursive=True)
+
+        if not json_files:
+            logger.warning(f"No JSON files found in {output_path}")
+            return
+
+        dfs = []
+        for file in json_files:
+            try:
+                with open(file, "r") as f:
+                    data = json.load(f)
+                    if isinstance(data, list):
+                        dfs.append(pd.DataFrame(data))
+                    elif isinstance(data, dict):
+                        dfs.append(pd.DataFrame([data]))
+                    else:
+                        logger.warning(f"Unknown data format in {file}")
+            except Exception as e:
+                logger.warning(f"Failed to read {file}: {str(e)}")
+                continue
+
+            print(f"removing file {file}")
+            try:
+                os.remove(file)
+            except Exception as e:
+                logger.warning(f"Failed to remove file {file}: {str(e)}")
+
+        # Remove all subdirectories inside output_path
+        for root, dirs, _ in os.walk(output_path):
+            for d in dirs:
+                dir_path = os.path.join(root, d)
+                print(f"removing directory {dir_path}")
+                try:
+                    shutil.rmtree(dir_path)
+                except Exception as e:
+                    logger.warning(f"Failed to remove directory {dir_path}: {str(e)}")
+
+        if not dfs:
+            logger.warning(f"No valid data loaded from JSON files in {output_path}")
+            return
+
+        df = pd.concat(dfs, ignore_index=True)
+        df = process_yieldmonk_data(df)
+            
+        df['provider'] = provider
+        df['id'] = df.apply(lambda row: hashlib.md5(f"{row['date']}{row['adUnitName']}".encode()).hexdigest(), axis=1)
+        
+        MySQLConnector(
+            conn_id=D_CONN_ID,
+            database=D_DATABASE,
+            table="L_STG_YieldMonk_AdStats",
             load_method=LOAD_METHOD,
             join_key=JOIN_KEY,
             data=df
